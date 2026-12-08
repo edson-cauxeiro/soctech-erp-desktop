@@ -33,14 +33,20 @@ const linhaSchema = z
     dataVencimento: z.string().optional().nullable(),
   })
   .superRefine((linha, ctx) => {
-    const debito = Number(linha.debito || '0');
-    const credito = Number(linha.credito || '0');
+    // Só validar se houver valor explícito preenchido (string não vazia)
+    const debitoStr = (linha.debito || '').trim();
+    const creditoStr = (linha.credito || '').trim();
+    const debito = debitoStr ? Number(debitoStr) : 0;
+    const credito = creditoStr ? Number(creditoStr) : 0;
+
     if (debito > 0 && credito > 0) {
       // Adicionar erro a AMBOS os campos para que desapareça ao corrigir qualquer um
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Débito e crédito são mutuamente exclusivos', path: ['debito'] });
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Débito e crédito são mutuamente exclusivos', path: ['credito'] });
     }
-    if (debito === 0 && credito === 0) {
+    // Só exigir valor se o utilizador preencheu algum dos campos (string não vazia)
+    // Se ambos estão vazios, não mostrar erro até o utilizador interagir ou submeter
+    if ((debitoStr || creditoStr) && debito === 0 && credito === 0) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Informe débito ou crédito', path: ['debito'] });
     }
     if (linha.baseImposto && linha.baseImposto.trim() !== '' && !valorRe.test(linha.baseImposto.trim())) {
@@ -92,8 +98,8 @@ export interface UseLancamentoDraftResult {
 function linhaVazia(): LinhaDraftValues {
   return {
     contaId: '',
-    debito: '0',
-    credito: '0',
+    debito: '',
+    credito: '',
     descricao: '',
     centroCustoId: '',
     entidadeTipo: null,
