@@ -563,8 +563,8 @@ export function RhPagamentosManager() {
                               <XCircle className="h-4 w-4" /> Estornar
                             </Button>
                           )}
-                          <Button variant="ghost" size="sm" onClick={() => { setDetalhePagamento(p); setDetalhePagamentoAberto(true); }} className="gap-1 ml-1" title="Ver detalhe">
-                            <Eye className="h-4 w-4" />
+                          <Button variant="ghost" size="sm" onClick={() => { setDetalhePagamento(p); setDetalhePagamentoAberto(true); }} className="gap-1 ml-1" title="Ver detalhe do pagamento do funcionário">
+                            <Eye className="h-4 w-4" /> Ver
                           </Button>
                         </td>
                       </tr>
