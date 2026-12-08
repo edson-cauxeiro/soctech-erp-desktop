@@ -57,12 +57,16 @@ function createWindow(): void {
   });
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
-    // Só URLs externas (http/https) seguem para o browser do sistema. O
-    // renderer também usa `window.open` com `blob:` para pré-visualizar PDFs
-    // (recibos); esse URL não é abrível pelo shell e a rejeição da promise
-    // ficava sem handler no processo principal.
+    // URLs externas (http/https) abrem no browser do sistema.
+    // blob: URLs (usados para pré-visualizar PDFs de recibos) são permitidos
+    // para abrir numa nova janela do Electron.
     if (/^https?:\/\//i.test(details.url)) {
       void shell.openExternal(details.url).catch(() => undefined);
+      return { action: 'deny' };
+    }
+    if (/^blob:/i.test(details.url)) {
+      // Permite abrir blob URLs numa nova janela do Electron (ex: PDFs de recibos)
+      return { action: 'allow' };
     }
     return { action: 'deny' };
   });
