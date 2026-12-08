@@ -83,7 +83,52 @@ const valorMonetarioOpcional = z.preprocess(
   valorMonetario.optional()
 );
 
-const linhaLancamentoSchema = z
+/**
+ * Schema para linhas de rascunho - permite campos vazios durante a edição.
+ * A validação rigorosa (débito/crédito obrigatórios, min 2 linhas) ocorre
+ * apenas na validação final (`validarLancamentoSchema`).
+ */
+const linhaLancamentoRascunhoSchema = z
+  .object({
+    contaId: idObrigatorio('A conta'),
+    debito: valorMonetarioOpcional,
+    credito: valorMonetarioOpcional,
+    descricao: textoOpcional(200),
+    centroCustoId: idOpcional,
+    entidadeTipo: z
+      .enum(TIPOS_ENTIDADE, { errorMap: () => ({ message: 'Tipo de entidade inválido.' }) })
+      .optional()
+      .nullable(),
+    entidadeId: idOpcional,
+    codigoImposto: textoOpcional(20),
+    baseImposto: valorMonetarioOpcional,
+    dataVencimento: dataOpcional,
+  })
+  .superRefine((linha, ctx) => {
+    // Só validar se houver valor explícito preenchido
+    const debitoStr = (linha.debito || '').trim();
+    const creditoStr = (linha.credito || '').trim();
+
+    if (debitoStr && creditoStr) {
+      const debito = Number(debitoStr);
+      const credito = Number(creditoStr);
+      if (debito > 0 && credito > 0) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Uma linha não pode ter débito e crédito ao mesmo tempo.',
+          path: ['credito'],
+        });
+      }
+    }
+  });
+
+const linhasRascunhoSchema = z.array(linhaLancamentoRascunhoSchema).min(1, 'Adicione pelo menos uma linha.');
+
+/**
+ * Schema rigoroso para validação final - exige débito OU crédito em cada linha,
+ * mínimo 2 linhas, e equilíbrio total.
+ */
+const linhaLancamentoValidadoSchema = z
   .object({
     contaId: idObrigatorio('A conta'),
     debito: valorMonetario.default('0'),
@@ -121,8 +166,8 @@ const linhaLancamentoSchema = z
     }
   });
 
-const linhasSchema = z
-  .array(linhaLancamentoSchema)
+const linhasValidadasSchema = z
+  .array(linhaLancamentoValidadoSchema)
   .min(2, 'O lançamento deve ter pelo menos duas linhas.');
 
 const camposOrigem = {
@@ -154,7 +199,8 @@ export const criarLancamentoSchema = z.object({
     .min(2, 'A descrição deve ter pelo menos 2 caracteres.')
     .max(200, 'A descrição não pode exceder 200 caracteres.'),
   ...camposOrigem,
-  linhas: linhasSchema,
+  // Rascunho: min 1 linha, valores opcionais
+  linhas: linhasRascunhoSchema,
 });
 
 export const atualizarLancamentoSchema = z.object({
@@ -163,9 +209,15 @@ export const atualizarLancamentoSchema = z.object({
   dataDocumento: dataOpcional,
   descricao: z.string().trim().min(2).max(200).optional(),
   ...camposOrigemActualizacao,
-  linhas: linhasSchema.optional(),
+  // Rascunho: min 1 linha, valores opcionais
+  linhas: linhasRascunhoSchema.optional(),
 });
 
+/**
+ * Para validação, revalidamos as linhas com schema rigoroso.
+ * Isso garante que o lançamento só pode ser validado se tiver
+ * min 2 linhas com débito/crédito preenchidos e equilibrados.
+ */
 export const validarLancamentoSchema = z.object({
   lancamentoId: idObrigatorio('O lançamento'),
 });
@@ -197,4 +249,7 @@ export type AtualizarLancamentoInput = z.infer<typeof atualizarLancamentoSchema>
 export type ValidarLancamentoInput = z.infer<typeof validarLancamentoSchema>;
 export type EstornarLancamentoInput = z.infer<typeof estornarLancamentoSchema>;
 export type LancamentoFilters = z.infer<typeof lancamentoFiltersSchema>;
-export type LinhaLancamentoInput = z.infer<typeof linhaLancamentoSchema>;
+export type LinhaLancamentoRascunhoInput = z.infer<typeof linhaLancamentoRascunhoSchema>;
+export type LinhaLancamentoValidadoInput = z.infer<typeof linhaLancamentoValidadoSchema>;
+
+export { linhasValidadasSchema };

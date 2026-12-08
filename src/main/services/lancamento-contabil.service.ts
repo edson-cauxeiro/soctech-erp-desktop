@@ -27,6 +27,7 @@ import {
   AtualizarLancamentoInput,
   EstornarLancamentoInput,
   LancamentoFilters,
+  linhasValidadasSchema,
 } from '../validators/lancamento-contabil.validator';
 import { SequenciaDiarioService, sequenciaDiarioService } from './sequencia-diario.service';
 import { BusinessRuleError, NotFoundError, ValidationError } from '../utils/errors';
@@ -476,8 +477,8 @@ export class LancamentoContabilService {
     return linhas.map((linha, indice) => ({
       numeroLinha: indice + 1,
       contaId: linha.contaId,
-      debito: new Prisma.Decimal(linha.debito),
-      credito: new Prisma.Decimal(linha.credito),
+      debito: new Prisma.Decimal(linha.debito ?? '0'),
+      credito: new Prisma.Decimal(linha.credito ?? '0'),
       descricao: linha.descricao ?? null,
       centroCustoId: linha.centroCustoId ?? null,
       entidadeTipo: linha.entidadeTipo ?? null,
@@ -525,8 +526,8 @@ export class LancamentoContabilService {
       if (!contasSet.has(linha.contaId)) {
         throw new ValidationError(`A conta da linha ${indice + 1} não pertence à empresa.`);
       }
-      totalDebito = totalDebito.plus(linha.debito);
-      totalCredito = totalCredito.plus(linha.credito);
+      totalDebito = totalDebito.plus(linha.debito ?? '0');
+      totalCredito = totalCredito.plus(linha.credito ?? '0');
     }
 
     return { totalDebito, totalCredito };
@@ -617,9 +618,21 @@ export class LancamentoContabilService {
         `O exercício ${lancamento.exercicio.ano} está ${lancamento.exercicio.estado} e não aceita lançamentos.`
       );
     }
-    if (lancamento.linhas.length < 2) {
-      throw new BusinessRuleError('O lançamento deve ter pelo menos duas linhas.');
-    }
+
+    // Re-validar linhas com schema rigoroso (exige min 2 linhas, débito/crédito obrigatórios)
+    const linhasParaValidacao = lancamento.linhas.map((l) => ({
+      contaId: l.contaId,
+      debito: l.debito.toString(),
+      credito: l.credito.toString(),
+      descricao: l.descricao ?? undefined,
+      centroCustoId: l.centroCustoId ?? undefined,
+      entidadeTipo: l.entidadeTipo ?? undefined,
+      entidadeId: l.entidadeId ?? undefined,
+      codigoImposto: l.codigoImposto ?? undefined,
+      baseImposto: l.baseImposto ?? undefined,
+      dataVencimento: l.dataVencimento ?? undefined,
+    }));
+    linhasValidadasSchema.parse(linhasParaValidacao);
 
     let totalDebito = new Prisma.Decimal(0);
     let totalCredito = new Prisma.Decimal(0);

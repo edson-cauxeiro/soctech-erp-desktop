@@ -7,8 +7,8 @@ import {
 } from './lancamento-contabil.validator';
 
 describe('lancamento-contabil.validator', () => {
-  describe('criarLancamentoSchema', () => {
-    it('aceita um lançamento válido', () => {
+  describe('criarLancamentoSchema (rascunho)', () => {
+    it('aceita um lançamento válido com 2 linhas', () => {
       const parsed = criarLancamentoSchema.parse({
         empresaId: 'emp-1',
         diarioId: 'diario-1',
@@ -25,14 +25,16 @@ describe('lancamento-contabil.validator', () => {
       expect(parsed.linhas[0].credito).toBe('0');
     });
 
-    it('rejeita lançamento com menos de 2 linhas', () => {
-      expect(() => criarLancamentoSchema.parse({
+    it('aceita rascunho com apenas 1 linha (mínimo para rascunho)', () => {
+      const parsed = criarLancamentoSchema.parse({
         empresaId: 'emp-1',
         diarioId: 'diario-1',
         dataContabilistica: '2026-01-15',
         descricao: 'Lançamento',
-        linhas: [{ contaId: 'conta-1', debito: '100', credito: '0' }],
-      })).toThrow();
+        linhas: [{ contaId: 'conta-1', debito: '100', credito: '' }],
+      });
+
+      expect(parsed.linhas).toHaveLength(1);
     });
 
     it('rejeita linha com débito e crédito ao mesmo tempo', () => {
@@ -48,17 +50,21 @@ describe('lancamento-contabil.validator', () => {
       })).toThrow();
     });
 
-    it('rejeita linha sem débito nem crédito', () => {
-      expect(() => criarLancamentoSchema.parse({
+    it('permite linha com débito/credito vazios durante edição (rascunho)', () => {
+      const parsed = criarLancamentoSchema.parse({
         empresaId: 'emp-1',
         diarioId: 'diario-1',
         dataContabilistica: '2026-01-15',
         descricao: 'Lançamento',
         linhas: [
-          { contaId: 'conta-1', debito: '0', credito: '0' },
+          { contaId: 'conta-1', debito: '', credito: '' },
           { contaId: 'conta-2', debito: '0', credito: '100' },
         ],
-      })).toThrow();
+      });
+
+      // preprocess transforma string vazia em undefined
+      expect(parsed.linhas[0].debito).toBeUndefined();
+      expect(parsed.linhas[0].credito).toBeUndefined();
     });
 
     it('rejeita valores negativos', () => {
