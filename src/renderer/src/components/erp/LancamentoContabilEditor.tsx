@@ -68,15 +68,10 @@ export function LancamentoContabilEditor({ open, onOpenChange, empresaId, lancam
   // Force re-render when form values change
   const [, forceUpdate] = useState(0);
   useEffect(() => {
-    console.log('LancamentoContabilEditor: setting up watch subscription');
-    const unsubscribe = form.watch((values) => {
-      console.log('LancamentoContabilEditor: watch callback fired', values?.linhas?.[0]?.debito);
+    const unsubscribe = form.watch(() => {
       forceUpdate((k) => k + 1);
     });
-    return () => {
-      console.log('LancamentoContabilEditor: cleaning up watch subscription');
-      unsubscribe();
-    };
+    return () => unsubscribe.unsubscribe();
   }, [form]);
 
   // Watch all form values to compute totals

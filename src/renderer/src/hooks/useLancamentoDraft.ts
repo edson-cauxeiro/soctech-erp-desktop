@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+// useMemo removido - totais agora computados no componente
 import { useForm, useFieldArray, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -82,7 +82,6 @@ export interface UseLancamentoDraftResult {
   fields: ReturnType<typeof useFieldArray<LancamentoDraftValues, 'linhas'>>['fields'];
   append: (linha?: Partial<LinhaDraftValues>) => void;
   remove: (index: number) => void;
-  totais: { debito: number; credito: number; diferenca: number; equilibrado: boolean };
   toPayload: (values: LancamentoDraftValues) => {
     empresaId: string;
     diarioId: string;
