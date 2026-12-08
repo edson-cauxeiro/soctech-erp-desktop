@@ -217,7 +217,7 @@ export function LancamentoContabilEditor({ open, onOpenChange, empresaId, lancam
     'w-full h-9 px-3 rounded-md border border-input bg-background text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors';
 
   const botoesBloqueados =
-    Boolean(bloqueado) || isSaving || isValidating || isLoading || !detalheCarregado || fields.length < 2;
+    Boolean(bloqueado) || isSaving || isValidating || isLoading || !detalheCarregado || fields.length < 1;
 
   const rodape = (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -295,6 +295,23 @@ export function LancamentoContabilEditor({ open, onOpenChange, empresaId, lancam
                 <div>
                   <label className="block text-xs font-medium text-muted-foreground mb-1">Data documento</label>
                   <input type="date" className={inputCls} disabled={Boolean(bloqueado)} {...register('dataDocumento')} />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">Tipo de Documento</label>
+                  <SearchSelect
+                    value={watch('tipoDocumento') || ''}
+                    onChange={(v) => setValue('tipoDocumento', v, { shouldDirty: true })}
+                    options={[
+                      { value: '', label: 'Não especificado' },
+                      { value: 'FT', label: 'Fatura' },
+                      { value: 'NC', label: 'Nota de Crédito' },
+                      { value: 'ND', label: 'Nota de Débito' },
+                      { value: 'RC', label: 'Recibo' },
+                      { value: 'OD', label: 'Outros Documentos' },
+                    ]}
+                    placeholder="Escolher tipo..."
+                    disabled={Boolean(bloqueado)}
+                  />
                 </div>
                 <div className="md:col-span-4">
                   <label className="block text-xs font-medium text-muted-foreground mb-1">Descrição</label>

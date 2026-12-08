@@ -423,7 +423,7 @@ export const rhMarcacoesFeriasListarInputSchema = z.object({
 export const rhMarcacaoFeriasAprovarSchema = z.object({
   id: rhRefId(),
   aprovadoPorId: rhRefId(),
-  estado: z.enum(['APROVADA', 'CANCELADA']),
+  estado: z.enum(['APROVADA', 'CANCELADA', 'REJEITADA']),
 });
 
 // ── Afetações (RH-605) ────────────────────────────────────────────────────────
@@ -1204,6 +1204,11 @@ export const rhOrdemPagamentoIdInputSchema = z.object({
   id: rhIdSchema,
 });
 
+/** Input para ID de pagamento. */
+export const rhPagamentoIdInputSchema = z.object({
+  id: rhIdSchema,
+});
+
 /** Input para gerar ficheiro de transferência. */
 export const rhOrdemPagamentoGerarFicheiroInputSchema = z.object({
   id: rhIdSchema,
@@ -1398,6 +1403,7 @@ export type RhOrdemPagamentoCriarInput = z.infer<typeof rhOrdemPagamentoCriarInp
 export type RhOrdemPagamentoIdInput = z.infer<typeof rhOrdemPagamentoIdInputSchema>;
 export type RhOrdemPagamentoGerarFicheiroInput = z.infer<typeof rhOrdemPagamentoGerarFicheiroInputSchema>;
 export type RhPagamentosListarInput = z.infer<typeof rhPagamentosListarInputSchema>;
+export type RhPagamentoIdInput = z.infer<typeof rhPagamentoIdInputSchema>;
 export type RhPagamentoConfirmarInput = z.infer<typeof rhPagamentoConfirmarInputSchema>;
 export type RhPagamentoEstornarInput = z.infer<typeof rhPagamentoEstornarInputSchema>;
 

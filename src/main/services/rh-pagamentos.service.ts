@@ -43,6 +43,25 @@ export interface OrdemPagamentoDetalheDto extends OrdemPagamentoResumoDto {
   }[];
 }
 
+export interface PagamentoResumoDto {
+  id: string;
+  processamentoId: string;
+  funcionario: { id: string; codigo: string; nome: string };
+  formaPagamento: string;
+  valor: Prisma.Decimal;
+  valorPago: Prisma.Decimal;
+  estado: string;
+  dataPagamento: Date | null;
+  referencia: string | null;
+  ordemId: string | null;
+  processamento: {
+    id: string;
+    tipo: string;
+    sequencia: number;
+    periodo: { codigo: string; ano: number };
+  };
+}
+
 export interface PagamentosPaginaDto {
   total: number;
   items: {
@@ -518,6 +537,39 @@ export class RhPagamentosService {
           periodo: { codigo: p.processamento.periodo.codigo, ano: p.processamento.periodo.ano },
         },
       })),
+    };
+  }
+
+  /**
+   * Obtém detalhe de um pagamento.
+   */
+  async obterPagamento(id: string, empresaId: string | null): Promise<PagamentoResumoDto | null> {
+    const emp = this.exigirEmpresa(empresaId);
+    const p = await this.prisma.rhPagamento.findFirst({
+      where: { id, processamento: { periodo: { empresaId: emp } } },
+      include: {
+        processamento: { include: { periodo: { select: { codigo: true, ano: true } } } },
+        funcionario: { select: { id: true, codigo: true, nome: true } },
+      },
+    });
+    if (!p) return null;
+    return {
+      id: p.id,
+      processamentoId: p.processamentoId,
+      funcionario: { id: p.funcionario.id, codigo: p.funcionario.codigo, nome: p.funcionario.nome },
+      formaPagamento: p.formaPagamento,
+      valor: p.valor,
+      valorPago: p.valorPago,
+      estado: p.estado,
+      dataPagamento: p.dataPagamento,
+      referencia: p.referencia,
+      ordemId: p.ordemId,
+      processamento: {
+        id: p.processamento.id,
+        tipo: p.processamento.tipo,
+        sequencia: p.processamento.sequencia,
+        periodo: { codigo: p.processamento.periodo.codigo, ano: p.processamento.periodo.ano },
+      },
     };
   }
 

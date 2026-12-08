@@ -24,7 +24,7 @@ import { tesourariaApi } from "../../api/tesouraria.api";
 import { useDocumentoBase } from "../../hooks/useDocumentoBase";
 import { DocumentoPreviewDialog } from "../documentos/DocumentoPreviewDialog";
 import { SearchSelect } from "../ui/SearchSelect";
-import { formatCurrency } from "../../utils/currency";
+import { formatCurrency, formatCurrencyInput, parseCurrencyInput } from "../../utils/currency";
 import { toast } from "sonner";
 
 type MeioPagamento = "numerario" | "transferencia" | "cheque" | "multicaixa";
@@ -494,12 +494,40 @@ export function ReciboManager() {
                   Valor Recebido <span className="text-destructive">*</span>
                 </label>
                 <input
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  value={valorRecebido || ""}
-                  onChange={(e) => setValorRecebido(Number(e.target.value))}
-                  className="w-full h-9 px-3 rounded-md border border-input bg-background text-sm outline-none focus:border-primary"
+                  type="text"
+                  inputMode="decimal"
+                  defaultValue={valorRecebido > 0 ? formatCurrencyInput(valorRecebido, "AOA") : ""}
+                  placeholder="0,00"
+                  onChange={(e) => {
+                    // Allow free typing - parse on blur only
+                    const raw = e.target.value;
+                    // Don't update state on every keystroke to avoid cursor jumping
+                    // Just store the raw value for parsing on blur
+                    e.target.dataset.rawValue = raw;
+                  }}
+                  onBlur={(e) => {
+                    const raw = e.target.value;
+                    const parsed = parseCurrencyInput(raw);
+                    setValorRecebido(parsed);
+                    // Reformat the display value
+                    if (parsed > 0) {
+                      e.target.value = formatCurrencyInput(parsed, "AOA");
+                    } else {
+                      e.target.value = "";
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    // Allow backspace, delete, arrows, tab, etc.
+                    const allowedKeys = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Enter', 'Escape'];
+                    const isNumber = /^\d$/.test(e.key);
+                    const isSeparator = e.key === ',' || e.key === '.';
+                    const isModifier = e.ctrlKey || e.metaKey || e.altKey;
+                    
+                    if (!isNumber && !isSeparator && !allowedKeys.includes(e.key) && !isModifier) {
+                      e.preventDefault();
+                    }
+                  }}
+                  className="w-full h-9 px-3 rounded-md border border-input bg-background text-sm outline-none focus:border-primary text-right font-mono tabular-nums"
                 />
               </div>
 

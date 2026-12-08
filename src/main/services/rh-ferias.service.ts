@@ -238,10 +238,13 @@ export class RhFeriasService {
     const existing = await this.obterMarcacao(dados.id, empresa);
     if (!existing) throw new Error('Marcação de férias não encontrada.');
 
+    // Mapear REJEITADA para CANCELADA (não existe no enum Prisma)
+    const estadoFinal = dados.estado === 'REJEITADA' ? 'CANCELADA' : dados.estado;
+
     const updated = await this.prisma.rhMarcacaoFerias.update({
       where: { id: dados.id },
       data: {
-        estado: dados.estado,
+        estado: estadoFinal,
         aprovadoPorId: dados.aprovadoPorId,
       },
     });

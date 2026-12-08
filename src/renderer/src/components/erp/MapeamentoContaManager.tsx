@@ -32,7 +32,7 @@ const CHAVES_CONTA: { value: string; label: string }[] = [
   { value: 'VAT_OUTPUT', label: 'VAT_OUTPUT — IVA liquidado' },
   { value: 'VAT_INPUT', label: 'VAT_INPUT — IVA dedutível' },
   { value: 'VAT_PAYABLE', label: 'VAT_PAYABLE — IVA a pagar' },
-  { value: 'VAT_RECOVERABLE', label: 'VAT_RECOVERABLE — IVA a recuperar' },
+  { value: 'VAT_RECOVERABLE', label: 'VAT_RECOVERABLE — IVA a receber' },
   { value: 'CUSTOMER_ACCOUNT', label: 'CUSTOMER_ACCOUNT — Clientes' },
   { value: 'SUPPLIER_ACCOUNT', label: 'SUPPLIER_ACCOUNT — Fornecedores' },
   { value: 'SALES_ACCOUNT', label: 'SALES_ACCOUNT — Vendas' },

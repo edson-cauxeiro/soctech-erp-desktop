@@ -113,13 +113,14 @@ export class RhRecibosPdfService {
 
   /**
    * Gera PDFs em lote para múltiplos recibos.
-   * Retorna array de buffers na mesma ordem dos IDs fornecidos.
+   * Retorna array de strings base64 para serialização correta via IPC.
    */
-  async gerarPdfLote(reciboIds: string[]): Promise<Buffer[]> {
-    const resultados: Buffer[] = [];
+  async gerarPdfLote(reciboIds: string[]): Promise<string[]> {
+    const resultados: string[] = [];
     for (const id of reciboIds) {
       const pdf = await this.gerarPdf(id);
-      resultados.push(pdf);
+      // Converter Buffer para base64 string para serialização IPC
+      resultados.push(pdf.toString('base64'));
     }
     return resultados;
   }

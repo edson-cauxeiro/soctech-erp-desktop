@@ -19,6 +19,7 @@ import {
   AlterarEstadoPeriodoInput,
 } from '../validators/contabilidade.validator';
 import { BusinessRuleError, ConflictError, NotFoundError, ValidationError } from '../utils/errors';
+import { auditService, type AuditService } from './audit.service';
 
 export interface PeriodoGerado {
   numero: number;
@@ -76,9 +77,11 @@ export function gerarPeriodosContabeis(
 
 export class PeriodoContabilService {
   private prisma: PrismaClient;
+  private readonly audit: AuditService;
 
-  constructor(prismaClient: PrismaClient = defaultPrisma) {
+  constructor(prismaClient: PrismaClient = defaultPrisma, audit: AuditService = auditService) {
     this.prisma = prismaClient;
+    this.audit = audit;
   }
 
   /**
@@ -200,7 +203,7 @@ export class PeriodoContabilService {
    * move directamente para fechado. O objectivo é impedir que um fecho
    * definitivo seja desfeito por engano.
    */
-  async alterarEstado(id: string, rawInput: unknown): Promise<PeriodoContabil> {
+  async alterarEstado(id: string, rawInput: unknown, motivo?: string): Promise<PeriodoContabil> {
     const input: AlterarEstadoPeriodoInput = alterarEstadoPeriodoSchema.parse(rawInput);
 
     const periodo = await this.prisma.periodoContabil.findUnique({ where: { id } });
@@ -221,7 +224,7 @@ export class PeriodoContabilService {
 
     const estaAberto = input.estado === 'aberto';
 
-    return this.prisma.periodoContabil.update({
+    const updated = await this.prisma.periodoContabil.update({
       where: { id },
       data: {
         estado: input.estado,
@@ -229,14 +232,36 @@ export class PeriodoContabilService {
         fechadoPorId: estaAberto ? null : (input.utilizadorId ?? null),
       },
     });
+
+    // Registar na auditoria se houver motivo
+    if (motivo?.trim()) {
+      const exercicio = await this.prisma.exercicioFiscal.findUnique({
+        where: { id: periodo.exercicioId },
+        select: { empresaId: true },
+      });
+      await this.audit.registarOperacao({
+        empresaId: exercicio?.empresaId ?? '',
+        utilizadorId: input.utilizadorId ?? 'sistema',
+        acao: 'reabrir',
+        entidade: 'PeriodoContabil',
+        entidadeId: id,
+        modulo: 'contabilidade',
+        descricao: `Período ${periodo.numero} reaberto`,
+        dadosAnteriores: { estado: periodo.estado },
+        dadosNovos: { estado: 'aberto', motivo: motivo.trim() },
+      });
+    }
+
+    return updated;
   }
 
   async fechar(id: string, utilizadorId?: string): Promise<PeriodoContabil> {
     return this.alterarEstado(id, { estado: 'fechado', utilizadorId });
   }
 
-  async reabrir(id: string, utilizadorId?: string): Promise<PeriodoContabil> {
-    return this.alterarEstado(id, { estado: 'aberto', utilizadorId });
+  async reabrir(id: string, utilizadorId?: string, motivo?: string): Promise<PeriodoContabil> {
+    if (!motivo?.trim()) throw new ValidationError('O motivo da reabertura é obrigatório.');
+    return this.alterarEstado(id, { estado: 'aberto', utilizadorId }, motivo);
   }
 
   async bloquear(id: string, utilizadorId?: string): Promise<PeriodoContabil> {

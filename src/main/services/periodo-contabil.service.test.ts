@@ -200,11 +200,11 @@ describe('PeriodoContabilService', () => {
       const spy = vi.spyOn(service, 'alterarEstado').mockResolvedValue({ id: 'p-1' } as never);
 
       await service.fechar('p-1', 'u-1');
-      await service.reabrir('p-1');
+      await service.reabrir('p-1', undefined, 'Motivo de teste');
       await service.bloquear('p-1', 'u-2');
 
       expect(spy).toHaveBeenNthCalledWith(1, 'p-1', { estado: 'fechado', utilizadorId: 'u-1' });
-      expect(spy).toHaveBeenNthCalledWith(2, 'p-1', { estado: 'aberto', utilizadorId: undefined });
+      expect(spy).toHaveBeenNthCalledWith(2, 'p-1', { estado: 'aberto', utilizadorId: undefined }, 'Motivo de teste');
       expect(spy).toHaveBeenNthCalledWith(3, 'p-1', { estado: 'bloqueado', utilizadorId: 'u-2' });
     });
   });

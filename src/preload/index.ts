@@ -232,7 +232,7 @@ export const api = {
       alterarEstado: (id: string, data: unknown) =>
         ipcRenderer.invoke('contabilidade:periodos:alterarEstado', id, data),
       fechar: (id: string) => ipcRenderer.invoke('contabilidade:periodos:fechar', id),
-      reabrir: (id: string) => ipcRenderer.invoke('contabilidade:periodos:reabrir', id),
+      reabrir: (id: string, motivo?: string) => ipcRenderer.invoke('contabilidade:periodos:reabrir', id, motivo),
       bloquear: (id: string) => ipcRenderer.invoke('contabilidade:periodos:bloquear', id),
     },
     mapeamentos: {
@@ -464,6 +464,7 @@ export const api = {
         gerarFicheiro: (id: string) => ipcRenderer.invoke('rh:pagamentos:ordens:gerarFicheiro', { id }),
       },
       listar: (input: unknown) => ipcRenderer.invoke('rh:pagamentos:listar', input),
+      obter: (id: string) => ipcRenderer.invoke('rh:pagamentos:obter', { id }),
       confirmar: (input: unknown) => ipcRenderer.invoke('rh:pagamentos:confirmar', input),
       estornar: (input: unknown) => ipcRenderer.invoke('rh:pagamentos:estornar', input),
     },
@@ -475,6 +476,7 @@ export const api = {
       atualizar: (dados: unknown) => ipcRenderer.invoke('rh:ausencias:atualizar', dados),
       aprovar: (dados: unknown) => ipcRenderer.invoke('rh:ausencias:aprovar', dados),
       inativar: (id: string) => ipcRenderer.invoke('rh:ausencias:inativar', { id }),
+      apagar: (id: string) => ipcRenderer.invoke('rh:ausencias:apagar', { id }),
     },
     // Horas Extra (RH-602)
     horasExtra: {

@@ -284,9 +284,9 @@ export class ContabilidadeController {
     return this.com('approve', 'fechar o período', () => this.periodos.fechar(id, sessao?.id));
   }
 
-  async reabrirPeriodo(id: string): Promise<IpcResponse<unknown>> {
+  async reabrirPeriodo(id: string, motivo?: string): Promise<IpcResponse<unknown>> {
     const sessao = this.auth.getCurrentSession();
-    return this.com('approve', 'reabrir o período', () => this.periodos.reabrir(id, sessao?.id));
+    return this.com('approve', 'reabrir o período', () => this.periodos.reabrir(id, sessao?.id, motivo));
   }
 
   async bloquearPeriodo(id: string): Promise<IpcResponse<unknown>> {

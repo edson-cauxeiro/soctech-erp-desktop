@@ -14,6 +14,7 @@ import {
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import {
   Select,
   SelectContent,
@@ -271,16 +272,17 @@ export function RhDividasPrestacoesManager() {
         </CardHeader>
         <CardContent>
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void carregarPrestacoes(); }}>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-5">
-              <div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-6">
+              <div className="sm:col-span-2 lg:col-span-3">
                 <Label htmlFor="prest-funcionario" className="mb-1 block">Funcionário</Label>
-                <Select value={filtros.funcionarioId || ''} onValueChange={(v) => setFiltros({ ...filtros, funcionarioId: v || undefined, skip: 0 })}>
-                  <SelectTrigger id="prest-funcionario"><SelectValue placeholder="Todos" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">Todos</SelectItem>
-                    {funcionarios.map((f) => <SelectItem key={f.id} value={f.id}>{f.codigo} - {f.nome}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <SearchSelect
+                  id="prest-funcionario"
+                  placeholder="Todos os funcionários…"
+                  options={funcionarios.map((f) => ({ value: f.id, label: `${f.codigo} - ${f.nome}` }))}
+                  value={filtros.funcionarioId || undefined}
+                  onChange={(v) => setFiltros({ ...filtros, funcionarioId: v || undefined, skip: 0 })}
+                  allowClear
+                />
               </div>
               <div>
                 <Label htmlFor="prest-processo" className="mb-1 block">Processo</Label>

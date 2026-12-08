@@ -387,8 +387,8 @@ export const rhApi = {
       recibos()?.listar(input) ?? Promise.resolve(semApi()),
     obter: (id: string): Promise<IpcResponse<RhReciboResumoDto>> =>
       recibos()?.obter(id) ?? Promise.resolve(semApi()),
-    gerarPdf: (input: RhRecibosGerarPdfInput): Promise<IpcResponse<ArrayBuffer>> =>
-      recibos()?.gerarPdf(input) ?? Promise.resolve(semApi()),
+    gerarPdf: (input: RhRecibosGerarPdfInput): Promise<IpcResponse<string[]>> =>
+      (recibos()?.gerarPdf(input) ?? Promise.resolve({ success: false, error: { code: 'NO_API', message: 'API não disponível' } })) as Promise<IpcResponse<string[]>>,
     registarImpressao: (id: string): Promise<IpcResponse<void>> =>
       recibos()?.registarImpressao(id) ?? Promise.resolve(semApi()),
   },
@@ -519,6 +519,8 @@ export const rhApi = {
       ausencias()?.aprovar(dados) ?? Promise.resolve(semApi()),
     inativar: (id: string): Promise<IpcResponse<RhAusenciaDto>> =>
       ausencias()?.inativar(id) ?? Promise.resolve(semApi()),
+    apagar: (id: string): Promise<IpcResponse<void>> =>
+      ausencias()?.apagar(id) ?? Promise.resolve(semApi()),
   },
 
   horasExtra: {

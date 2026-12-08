@@ -11,6 +11,7 @@ import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addMonths, su
 import { pt } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import {
   Select,
   SelectContent,
@@ -242,13 +243,15 @@ export function RhFeriasCalendarioManager() {
           <div className="flex flex-wrap gap-4 mb-4">
             <div className="flex items-center gap-2">
               <Label htmlFor="cal-funcionario" className="mb-0">Funcionário:</Label>
-              <Select value={filtros.funcionarioId || ''} onValueChange={(v) => setFiltros({ ...filtros, funcionarioId: v || undefined, skip: 0 })}>
-                <SelectTrigger id="cal-funcionario" className="w-[200px]"><SelectValue placeholder="Todos" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">Todos</SelectItem>
-                  {funcionarios.map((f) => <SelectItem key={f.id} value={f.id}>{f.codigo} - {f.nome}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <SearchSelect
+                id="cal-funcionario"
+                placeholder="Todos os funcionários…"
+                options={funcionarios.map((f) => ({ value: f.id, label: `${f.codigo} - ${f.nome}` }))}
+                value={filtros.funcionarioId || undefined}
+                onChange={(v) => setFiltros({ ...filtros, funcionarioId: v || undefined, skip: 0 })}
+                allowClear
+                className="min-w-[320px]"
+              />
             </div>
             <div className="flex items-center gap-2">
               <Label htmlFor="cal-ano" className="mb-0">Ano:</Label>
@@ -418,15 +421,17 @@ export function RhFeriasCalendarioManager() {
                   control={form.control}
                   name="funcionarioId"
                   render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="sm:col-span-2">
                       <FormLabel>Funcionário *</FormLabel>
                       <FormControl>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                          <SelectContent>
-                            {funcionarios.map((f) => <SelectItem key={f.id} value={f.id}>{f.codigo} - {f.nome}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
+                        <SearchSelect
+                          placeholder="Selecione funcionário..."
+                          options={funcionarios.map((f) => ({ value: f.id, label: `${f.codigo} - ${f.nome}` }))}
+                          value={field.value || undefined}
+                          onChange={(v) => field.onChange(v || undefined)}
+                          allowClear
+                          className="min-w-[320px]"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

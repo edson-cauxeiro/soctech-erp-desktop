@@ -14,6 +14,7 @@ import {
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import {
   Select,
   SelectContent,
@@ -250,16 +251,18 @@ export function RhRetroativosManager() {
         </CardHeader>
         <CardContent>
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void carregarRetroativos(); }}>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="sm:col-span-2 lg:col-span-3">
                 <Label htmlFor="ret-funcionario" className="mb-1 block">Funcionário</Label>
-                <Select value={filtros.funcionarioId || ''} onValueChange={(v) => setFiltros({ ...filtros, funcionarioId: v || undefined, skip: 0 })}>
-                  <SelectTrigger id="ret-funcionario"><SelectValue placeholder="Todos" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">Todos</SelectItem>
-                    {funcionarios.map((f) => <SelectItem key={f.id} value={f.id}>{f.codigo} - {f.nome}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <SearchSelect
+                  id="ret-funcionario"
+                  placeholder="Todos os funcionários…"
+                  options={funcionarios.map((f) => ({ value: f.id, label: `${f.codigo} - ${f.nome}` }))}
+                  value={filtros.funcionarioId || undefined}
+                  onChange={(v) => setFiltros({ ...filtros, funcionarioId: v || undefined, skip: 0 })}
+                  allowClear
+                  className="min-w-[320px]"
+                />
               </div>
               <div>
                 <Label htmlFor="ret-rubrica" className="mb-1 block">Rubrica</Label>
@@ -422,15 +425,17 @@ export function RhRetroativosManager() {
                   control={form.control}
                   name="funcionarioId"
                   render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="sm:col-span-2">
                       <FormLabel>Funcionário *</FormLabel>
                       <FormControl>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                          <SelectContent>
-                            {funcionarios.map((f) => <SelectItem key={f.id} value={f.id}>{f.codigo} - {f.nome}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
+                        <SearchSelect
+                          placeholder="Selecione funcionário..."
+                          options={funcionarios.map((f) => ({ value: f.id, label: `${f.codigo} - ${f.nome}` }))}
+                          value={field.value || undefined}
+                          onChange={(v) => field.onChange(v || undefined)}
+                          allowClear
+                          className="min-w-[320px]"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

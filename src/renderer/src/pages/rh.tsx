@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { LayoutDashboard, Wallet, Users, UserRound, ClipboardList, Settings2, Edit3, Calculator, History, FileText, CreditCard, Calendar, Clock, Sun, Building2, CalendarDays } from "lucide-react";
+import { LayoutDashboard, Wallet, Users, UserRound, ClipboardList, Settings2, Edit3, Calculator, History, FileText, CreditCard, Calendar, Sun, Building2, Coins } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ErpShell } from "../components/erp/ErpShell";
 import { RhAuditoriaTimeline } from "../components/erp/rh/RhAuditoriaTimeline";
 import { RhConfiguracao } from "../components/erp/rh/RhConfiguracao";
@@ -19,7 +20,7 @@ import { RhRetroativosManager } from "../components/erp/rh/RhRetroativosManager"
 import { RhIndependentesManager } from "../components/erp/rh/RhIndependentesManager";
 import { RhAtividadesManager } from "../components/erp/rh/RhAtividadesManager";
 
-type Tab = "geral" | "funcionarios" | "alteracoes-mensais" | "salarios" | "simulacao" | "processamentos" | "recibos" | "pagamentos" | "ausencias" | "horas-extra" | "ferias" | "ferias-calendario" | "afetacoes" | "dividas" | "retroativos" | "independentes" | "atividades" | "capital" | "declarativas" | "configuracao" | "auditoria";
+type Tab = "geral" | "funcionarios" | "alteracoes-mensais" | "salarios" | "simulacao" | "processamentos" | "recibos" | "pagamentos" | "ausencias" | "ferias" | "remuneracoes" | "afetacoes" | "dividas" | "independentes" | "atividades" | "capital" | "declarativas" | "configuracao" | "auditoria";
 
 const ROTULO: Record<Tab, string> = {
   geral: "Geral",
@@ -31,12 +32,10 @@ const ROTULO: Record<Tab, string> = {
   recibos: "Recibos",
   pagamentos: "Pagamentos",
   ausencias: "Ausências",
-  "horas-extra": "Horas Extra",
-  ferias: "Férias (Lista)",
-  "ferias-calendario": "Férias (Calendário)",
+  ferias: "Férias",
+  remuneracoes: "Remunerações",
   afetacoes: "Afetações",
   dividas: "Dívidas / Penhora",
-  retroativos: "Retroactivos",
   independentes: "Independentes",
   atividades: "Atividades",
   capital: "Capital Humano",
@@ -44,6 +43,42 @@ const ROTULO: Record<Tab, string> = {
   configuracao: "Configuração",
   auditoria: "Auditoria",
 };
+
+// Wrapper para Férias (Lista + Calendário)
+function FeriasWrapper() {
+  return (
+    <Tabs defaultValue="lista" className="h-full">
+      <TabsList className="mb-4">
+        <TabsTrigger value="lista">Lista</TabsTrigger>
+        <TabsTrigger value="calendario">Calendário</TabsTrigger>
+      </TabsList>
+      <TabsContent value="lista" className="h-[calc(100%-48px)]">
+        <RhFeriasManager />
+      </TabsContent>
+      <TabsContent value="calendario" className="h-[calc(100%-48px)]">
+        <RhFeriasCalendarioManager />
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+// Wrapper para Remunerações (Horas Extra + Retroativos)
+function RemuneracoesWrapper() {
+  return (
+    <Tabs defaultValue="horas-extra" className="h-full">
+      <TabsList className="mb-4">
+        <TabsTrigger value="horas-extra">Horas Extra</TabsTrigger>
+        <TabsTrigger value="retroativos">Retroactivos</TabsTrigger>
+      </TabsList>
+      <TabsContent value="horas-extra" className="h-[calc(100%-48px)]">
+        <RhHorasExtraManager />
+      </TabsContent>
+      <TabsContent value="retroativos" className="h-[calc(100%-48px)]">
+        <RhRetroativosManager />
+      </TabsContent>
+    </Tabs>
+  );
+}
 
 export default function RhPage() {
   const [tab, setTab] = useState<Tab>("salarios");
@@ -83,22 +118,16 @@ export default function RhPage() {
               tabKey: "ausencias",
             },
             {
-              label: "Horas Extra",
-              icon: <Clock className="w-5 h-5" />,
-              onClick: () => setTab("horas-extra"),
-              tabKey: "horas-extra",
-            },
-            {
-              label: "Férias (Lista)",
+              label: "Férias",
               icon: <Sun className="w-5 h-5" />,
               onClick: () => setTab("ferias"),
               tabKey: "ferias",
             },
             {
-              label: "Férias (Calendário)",
-              icon: <CalendarDays className="w-5 h-5" />,
-              onClick: () => setTab("ferias-calendario"),
-              tabKey: "ferias-calendario",
+              label: "Remunerações",
+              icon: <Coins className="w-5 h-5" />,
+              onClick: () => setTab("remuneracoes"),
+              tabKey: "remuneracoes",
             },
             {
               label: "Afetações",
@@ -111,12 +140,6 @@ export default function RhPage() {
               icon: <CreditCard className="w-5 h-5" />,
               onClick: () => setTab("dividas"),
               tabKey: "dividas",
-            },
-            {
-              label: "Retroactivos",
-              icon: <FileText className="w-5 h-5" />,
-              onClick: () => setTab("retroativos"),
-              tabKey: "retroativos",
             },
             {
               label: "Independentes",
@@ -244,17 +267,13 @@ export default function RhPage() {
         <div className="mt-4">
           <RhAusenciasManager />
         </div>
-      ) : tab === "horas-extra" ? (
-        <div className="mt-4">
-          <RhHorasExtraManager />
-        </div>
       ) : tab === "ferias" ? (
-        <div className="mt-4">
-          <RhFeriasManager />
+        <div className="mt-4 h-full">
+          <FeriasWrapper />
         </div>
-      ) : tab === "ferias-calendario" ? (
-        <div className="mt-4">
-          <RhFeriasCalendarioManager />
+      ) : tab === "remuneracoes" ? (
+        <div className="mt-4 h-full">
+          <RemuneracoesWrapper />
         </div>
       ) : tab === "afetacoes" ? (
         <div className="mt-4">
@@ -263,10 +282,6 @@ export default function RhPage() {
       ) : tab === "dividas" ? (
         <div className="mt-4">
           <RhDividasManager />
-        </div>
-      ) : tab === "retroativos" ? (
-        <div className="mt-4">
-          <RhRetroativosManager />
         </div>
       ) : tab === "independentes" ? (
         <div className="mt-4">

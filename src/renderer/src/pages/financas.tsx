@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  BookOpen,
   BookText,
   Calculator,
   CalendarClock,
@@ -8,16 +7,14 @@ import {
   FolderTree,
   Landmark,
   Link2,
-  LockKeyhole,
   Receipt,
   Scale,
   Settings2,
   Zap,
 } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ErpShell } from "../components/erp/ErpShell";
 import { ContasBancariasManager } from "../components/erp/ContasBancariasManager";
-import { LancamentosManager } from "../components/erp/LancamentosManager";
-import { ReconciliacaoManager } from "../components/erp/ReconciliacaoManager";
 import { PlanoContasManager } from "../components/erp/PlanoContasManager";
 import { DiarioContabilManager } from "../components/erp/DiarioContabilManager";
 import { PeriodoContabilManager } from "../components/erp/PeriodoContabilManager";
@@ -32,57 +29,68 @@ import { RegraContabilizacaoManager } from "../components/erp/RegraContabilizaca
 import { IntegracaoContabilManager } from "../components/erp/IntegracaoContabilManager";
 import { MapeamentoContaManager } from "../components/erp/MapeamentoContaManager";
 
+// Wrapper que combina Períodos e Fecho de Período em abas
+function PeriodosFechoWrapper() {
+  return (
+    <Tabs defaultValue="periodos" className="h-full">
+      <TabsList className="mb-4">
+        <TabsTrigger value="periodos">Períodos Contabilísticos</TabsTrigger>
+        <TabsTrigger value="fecho">Fecho de Período</TabsTrigger>
+      </TabsList>
+      <TabsContent value="periodos" className="h-[calc(100%-48px)]">
+        <PeriodoContabilManager />
+      </TabsContent>
+      <TabsContent value="fecho" className="h-[calc(100%-48px)]">
+        <FechoPeriodoManager />
+      </TabsContent>
+    </Tabs>
+  );
+}
+
 type Tab =
   | "conta"
-  | "movimento"
-  | "reconciliacao"
   | "plano"
   | "diarios"
+  | "regras"
+  | "integracoes"
+  | "mapeamentos"
   | "periodos"
   | "contabilistico"
   | "reconciliacaoContabil"
-  | "relatorios"
-  | "fecho"
   | "iva"
   | "resultados"
   | "demonstracoes"
-  | "regras"
-  | "integracoes"
-  | "mapeamentos";
+  | "relatorios";
 
 const ROTULO: Record<Tab, string> = {
   conta: "Contas",
-  movimento: "Lançamentos",
-  reconciliacao: "Reconciliação",
   plano: "Plano de contas",
   diarios: "Diários",
-  periodos: "Períodos",
-  contabilistico: "Lançamentos contabilísticos",
-  reconciliacaoContabil: "Reconciliação contabilística",
-  relatorios: "Relatórios",
-  fecho: "Fecho de período",
-  iva: "Apuramento de IVA",
-  resultados: "Resultados e fecho anual",
-  demonstracoes: "Demonstrações financeiras",
   regras: "Regras de contabilização",
   integracoes: "Integração contabilística",
   mapeamentos: "Mapeamento de contas",
+  periodos: "Períodos",
+  contabilistico: "Lançamentos contabilísticos",
+  reconciliacaoContabil: "Reconciliação contabilística",
+  iva: "Apuramento de IVA",
+  resultados: "Resultados e fecho anual",
+  demonstracoes: "Demonstrações financeiras",
+  relatorios: "Relatórios e Contas",
 };
 
 const ABAS_CONTABILIDADE: Tab[] = [
   "plano",
   "diarios",
-  "periodos",
-  "contabilistico",
-  "reconciliacaoContabil",
-  "relatorios",
-  "fecho",
-  "iva",
-  "resultados",
-  "demonstracoes",
   "regras",
   "integracoes",
   "mapeamentos",
+  "periodos",
+  "contabilistico",
+  "reconciliacaoContabil",
+  "iva",
+  "resultados",
+  "demonstracoes",
+  "relatorios",
 ];
 
 export default function FinancasPage() {
@@ -148,18 +156,6 @@ export default function FinancasPage() {
               tabKey: "reconciliacaoContabil",
             },
             {
-              label: "Relatórios",
-              icon: <Calculator className="w-5 h-5" />,
-              onClick: () => setTab("relatorios"),
-              tabKey: "relatorios",
-            },
-            {
-              label: "Fecho de período",
-              icon: <LockKeyhole className="w-5 h-5" />,
-              onClick: () => setTab("fecho"),
-              tabKey: "fecho",
-            },
-            {
               label: "Apuramento de IVA",
               icon: <Receipt className="w-5 h-5" />,
               onClick: () => setTab("iva"),
@@ -177,54 +173,35 @@ export default function FinancasPage() {
               onClick: () => setTab("demonstracoes"),
               tabKey: "demonstracoes",
             },
-          ],
-        },
-        {
-          label: "Tesouraria",
-          actions: [
             {
-              label: "Lançamentos",
-              icon: <BookOpen className="w-5 h-5" />,
-              onClick: () => setTab("movimento"),
-              tabKey: "movimento",
-            },
-          ],
-        },
-        {
-          label: "Bancos",
-          actions: [
-            {
-              label: "Contas",
+              label: "Contas Bancárias",
               icon: <Landmark className="w-5 h-5" />,
               onClick: () => setTab("conta"),
               tabKey: "conta",
             },
             {
-              label: "Reconciliação",
+              label: "Relatórios e Contas",
               icon: <Calculator className="w-5 h-5" />,
-              onClick: () => setTab("reconciliacao"),
-              tabKey: "reconciliacao",
+              onClick: () => setTab("relatorios"),
+              tabKey: "relatorios",
             },
           ],
         },
       ]}
     >
       {tab === "conta" && <ContasBancariasManager />}
-      {tab === "movimento" && <LancamentosManager />}
-      {tab === "reconciliacao" && <ReconciliacaoManager />}
       {tab === "plano" && <PlanoContasManager />}
       {tab === "diarios" && <DiarioContabilManager />}
-      {tab === "periodos" && <PeriodoContabilManager />}
-      {tab === "contabilistico" && <LancamentoContabilManager />}
-      {tab === "reconciliacaoContabil" && <ReconciliacaoContabilManager />}
-      {tab === "relatorios" && <RelatoriosContabilidadeManager />}
-      {tab === "fecho" && <FechoPeriodoManager />}
-      {tab === "iva" && <ApuramentoIvaManager />}
-      {tab === "resultados" && <FechoAnualManager />}
-      {tab === "demonstracoes" && <DemonstracoesManager />}
       {tab === "regras" && <RegraContabilizacaoManager />}
       {tab === "integracoes" && <IntegracaoContabilManager />}
       {tab === "mapeamentos" && <MapeamentoContaManager />}
+      {tab === "periodos" && <PeriodosFechoWrapper />}
+      {tab === "contabilistico" && <LancamentoContabilManager />}
+      {tab === "reconciliacaoContabil" && <ReconciliacaoContabilManager />}
+      {tab === "iva" && <ApuramentoIvaManager />}
+      {tab === "resultados" && <FechoAnualManager />}
+      {tab === "demonstracoes" && <DemonstracoesManager />}
+      {tab === "relatorios" && <RelatoriosContabilidadeManager />}
     </ErpShell>
   );
 }

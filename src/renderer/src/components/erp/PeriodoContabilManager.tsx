@@ -32,6 +32,16 @@ import { contabilidadeApi } from '../../api/contabilidade.api';
 import { useAuth } from '../../hooks/useAuth';
 import { WorkspaceFrame } from './WorkspaceFrame';
 import { StatusBadge } from './Primitives';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 
 const ROTULO_ESTADO: Record<EstadoPeriodoContabil, string> = {
   aberto: 'Aberto',
@@ -158,6 +168,38 @@ export function PeriodoContabilManager() {
     await carregarPeriodos(exercicioId);
   };
 
+  const [reabrirMotivo, setReabrirMotivo] = useState('');
+  const [reabrirPeriodoId, setReabrirPeriodoId] = useState<string | null>(null);
+  const [reabrirAberto, setReabrirAberto] = useState(false);
+  const [reabrirTrabalhando, setReabrirTrabalhando] = useState(false);
+
+  const abrirReabrirDialog = (periodo: PeriodoContabilDto) => {
+    setReabrirPeriodoId(periodo.id);
+    setReabrirMotivo('');
+    setReabrirAberto(true);
+  };
+
+  const confirmarReabrir = async () => {
+    if (!reabrirPeriodoId) return;
+    if (!reabrirMotivo.trim()) {
+      toast.error('O motivo da reabertura é obrigatório.');
+      return;
+    }
+    setReabrirTrabalhando(true);
+    try {
+      const res = await contabilidadeApi.reabrirPeriodo(reabrirPeriodoId, reabrirMotivo.trim());
+      if (res.success) {
+        toast.success('Período reaberto.');
+        setReabrirAberto(false);
+        await carregarPeriodos(exercicioId);
+      } else {
+        toast.error('Não foi possível reabrir o período', { description: res.error.message });
+      }
+    } finally {
+      setReabrirTrabalhando(false);
+    }
+  };
+
   const alterarEstado = async (
     periodo: PeriodoContabilDto,
     acao: 'fechar' | 'reabrir' | 'bloquear'
@@ -173,12 +215,15 @@ export function PeriodoContabilManager() {
       return;
     }
 
+    if (acao === 'reabrir') {
+      abrirReabrirDialog(periodo);
+      return;
+    }
+
     setIsWorking(true);
     const res =
       acao === 'fechar'
         ? await contabilidadeApi.fecharPeriodo(periodo.id)
-        : acao === 'reabrir'
-        ? await contabilidadeApi.reabrirPeriodo(periodo.id)
         : await contabilidadeApi.bloquearPeriodo(periodo.id);
     setIsWorking(false);
 
@@ -186,7 +231,7 @@ export function PeriodoContabilManager() {
       toast.error(`Não foi possível ${verbo} o período`, { description: res.error.message });
       return;
     }
-    toast.success(`Período ${res.data.numero} ${verbo === 'fechar' ? 'fechado' : verbo === 'reabrir' ? 'reaberto' : 'bloqueado'}.`);
+    toast.success(`Período ${res.data.numero} ${verbo === 'fechar' ? 'fechado' : 'bloqueado'}.`);
     await carregarPeriodos(exercicioId);
   };
 
@@ -224,22 +269,23 @@ export function PeriodoContabilManager() {
   );
 
   return (
-    <WorkspaceFrame
-      title="Períodos contabilísticos"
-      description="Fechar um período impede novos lançamentos com data dentro dele. Bloquear é definitivo e só um administrador o pode reabrir."
-      actions={
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => void gerarPeriodos()}
-          disabled={!exercicioId || isWorking}
-        >
-          {isWorking ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarClock className="w-4 h-4" />}
-          Gerar períodos
-        </Button>
-      }
-      toolbar={toolbar}
-    >
+    <>
+      <WorkspaceFrame
+        title="Períodos contabilísticos"
+        description="Fechar um período impede novos lançamentos com data dentro dele. Bloquear é definitivo e só um administrador o pode reabrir."
+        actions={
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => void gerarPeriodos()}
+            disabled={!exercicioId || isWorking}
+          >
+            {isWorking ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarClock className="w-4 h-4" />}
+            Gerar períodos
+          </Button>
+        }
+        toolbar={toolbar}
+      >
       {!empresaId ? (
         <div className="p-8 text-center text-sm text-muted-foreground">
           Selecione uma empresa para configurar os períodos.
@@ -363,7 +409,7 @@ export function PeriodoContabilManager() {
                             size="sm"
                             className="h-7 px-2 text-xs"
                             disabled={isWorking}
-                            onClick={() => void alterarEstado(periodo, 'reabrir')}
+                            onClick={() => abrirReabrirDialog(periodo)}
                           >
                             <LockOpen className="w-3.5 h-3.5" />
                             Reabrir
@@ -388,7 +434,7 @@ export function PeriodoContabilManager() {
                           size="sm"
                           className="h-7 px-2 text-xs"
                           disabled={isWorking}
-                          onClick={() => void alterarEstado(periodo, 'reabrir')}
+                          onClick={() => abrirReabrirDialog(periodo)}
                         >
                           <Unlock className="w-3.5 h-3.5" />
                           Reabrir
@@ -403,5 +449,37 @@ export function PeriodoContabilManager() {
         </>
       )}
     </WorkspaceFrame>
+
+    {/* Dialog Reabrir Período */}
+    <Dialog open={reabrirAberto} onOpenChange={setReabrirAberto}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Reabrir Período</DialogTitle>
+          <DialogDescription>
+            A reabertura fica registada na auditoria. Indique o motivo — é obrigatório.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="py-2">
+          <Label className="block text-xs font-medium text-muted-foreground mb-1">Motivo</Label>
+          <Textarea
+            value={reabrirMotivo}
+            onChange={(e) => setReabrirMotivo(e.target.value)}
+            rows={3}
+            placeholder="Ex.: lançamento em falta na integração de compras"
+            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+          />
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" size="sm" onClick={() => setReabrirAberto(false)}>
+            Cancelar
+          </Button>
+          <Button type="button" size="sm" onClick={() => void confirmarReabrir()} disabled={reabrirTrabalhando}>
+            {reabrirTrabalhando && <Loader2 className="w-4 h-4 animate-spin" />}
+            Reabrir
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }

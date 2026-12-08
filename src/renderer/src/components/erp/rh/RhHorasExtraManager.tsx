@@ -15,6 +15,7 @@ import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import {
   Select,
   SelectContent,
@@ -203,12 +204,20 @@ export function RhHorasExtraManager() {
 
   const inativar = async (h: RhHoraExtraDto) => {
     if (!confirm('Tem certeza que deseja cancelar esta hora extra?')) return;
+    if (!h.id || h.id.trim() === '') {
+      toast.error('ID da hora extra inválido.');
+      return;
+    }
     try {
       const resp = await rhApi.horasExtra.inativar(h.id);
       if (resp.success) {
         toast.success('Hora extra cancelada.');
         void carregarHorasExtra();
-      } else toast.error('Erro ao cancelar', { description: resp.error?.message });
+      } else {
+        const err = resp as { success: false; error: { message: string; details?: unknown } };
+        const details = err.error?.details ? ` - ${JSON.stringify(err.error.details)}` : '';
+        toast.error('Erro ao cancelar', { description: `${err.error?.message}${details}` });
+      }
     } catch {
       toast.error('Erro inesperado.');
     }
@@ -242,16 +251,18 @@ export function RhHorasExtraManager() {
         </CardHeader>
         <CardContent>
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void carregarHorasExtra(); }}>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-              <div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
+              <div className="sm:col-span-2 lg:col-span-3">
                 <Label htmlFor="he-funcionario" className="mb-1 block">Funcionário</Label>
-                <Select value={filtros.funcionarioId || ''} onValueChange={(v) => setFiltros({ ...filtros, funcionarioId: v || undefined, skip: 0 })}>
-                  <SelectTrigger id="he-funcionario"><SelectValue placeholder="Todos" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">Todos</SelectItem>
-                    {funcionarios.map((f) => <SelectItem key={f.id} value={f.id}>{f.codigo} - {f.nome}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <SearchSelect
+                  id="he-funcionario"
+                  placeholder="Todos os funcionários…"
+                  options={funcionarios.map((f) => ({ value: f.id, label: `${f.codigo} - ${f.nome}` }))}
+                  value={filtros.funcionarioId || undefined}
+                  onChange={(v) => setFiltros({ ...filtros, funcionarioId: v || undefined, skip: 0 })}
+                  allowClear
+                  className="min-w-[320px]"
+                />
               </div>
               <div>
                 <Label htmlFor="he-tipo" className="mb-1 block">Tipo</Label>
@@ -416,15 +427,17 @@ export function RhHorasExtraManager() {
                   control={form.control}
                   name="funcionarioId"
                   render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="sm:col-span-2">
                       <FormLabel>Funcionário *</FormLabel>
                       <FormControl>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                          <SelectContent>
-                            {funcionarios.map((f) => <SelectItem key={f.id} value={f.id}>{f.codigo} - {f.nome}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
+                        <SearchSelect
+                          placeholder="Selecione funcionário..."
+                          options={funcionarios.map((f) => ({ value: f.id, label: `${f.codigo} - ${f.nome}` }))}
+                          value={field.value || undefined}
+                          onChange={(v) => field.onChange(v || undefined)}
+                          allowClear
+                          className="min-w-[320px]"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

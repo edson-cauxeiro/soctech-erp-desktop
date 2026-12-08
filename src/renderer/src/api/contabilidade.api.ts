@@ -230,9 +230,9 @@ export const contabilidadeApi = {
     return semApi();
   },
 
-  async reabrirPeriodo(id: string): Promise<IpcResponse<PeriodoContabilDto>> {
+  async reabrirPeriodo(id: string, motivo?: string): Promise<IpcResponse<PeriodoContabilDto>> {
     const a = api();
-    if (typeof a?.periodos?.reabrir === 'function') return a.periodos.reabrir(id);
+    if (typeof a?.periodos?.reabrir === 'function') return a.periodos.reabrir(id, motivo);
     return semApi();
   },
 

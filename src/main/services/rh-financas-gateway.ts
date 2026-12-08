@@ -73,7 +73,7 @@ export interface FinancasGateway {
 /** Aliases históricos usados pelo RH antes de existir o plano de contas. */
 const ALIASES_RH: Record<string, ChaveConta> = {
   RH_DESPESA_REMUNERACOES: 'PAYROLL_EXPENSE',
-  RH_ENCARGOS_PATRONAIS: 'PAYROLL_EXPENSE',
+  RH_ENCARGOS_PATRONAIS: 'SOCIAL_SECURITY_PAYABLE',
   RH_DESCONTOS: 'WITHHOLDING_PAYABLE',
   RH_LIQUIDO_PAGAR: 'PAYROLL_PAYABLE',
 };
@@ -205,6 +205,7 @@ export class RhFinancasGateway implements FinancasGateway {
   private async resolverDiario(empresaId: string): Promise<string> {
     const filtros = [
       { empresaId, activo: true, tipo: 'salarios' as const },
+      { empresaId, activo: true, codigo: 'SL' },
       { empresaId, activo: true, codigo: 'OD' },
       { empresaId, activo: true },
     ];
@@ -218,11 +219,12 @@ export class RhFinancasGateway implements FinancasGateway {
     }
 
     throw new FinancasIndisponivelError(
-      'Não existe diário contabilístico activo para processamentos de salários.',
+      'Não existe diário contabilístico activo para processamentos de salários. Configure um diário com tipo "salarios" (código sugerido: SL) ou "geral" (código: OD) em Finanças > Diários.',
       {
         operacao: 'criarLancamentoContabil',
         codigo: RH_ERROR_CODES.FINANCAS_INDISPONIVEL,
         empresaId,
+        detalhes: 'Verifique em Finanças > Diários se existe um diário activo com tipo "salarios" ou "geral".',
       }
     );
   }
@@ -261,7 +263,12 @@ export class RhFinancasGateway implements FinancasGateway {
     }
 
     throw new ValidationError(
-      `Conta contabilística '${codigo}' não resolvida para a empresa. ${problemas.join('; ')}`.trim(),
+      `Conta contabilística '${codigo}' não resolvida para a empresa. ${problemas.join('; ')}`.trim() +
+      '\n\nVerifique em Finanças > Mapeamento de contas se as chaves RH estão mapeadas para contas que aceitam movimento:\n' +
+      '- RH_DESPESA_REMUNERACOES (PAYROLL_EXPENSE) → conta 731 ou similar\n' +
+      '- RH_ENCARGOS_PATRONAIS (SOCIAL_SECURITY_PAYABLE) → conta 344 ou similar\n' +
+      '- RH_DESCONTOS (WITHHOLDING_PAYABLE) → conta 341 ou similar\n' +
+      '- RH_LIQUIDO_PAGAR (PAYROLL_PAYABLE) → conta 331 ou similar',
       { empresaId, codigo, candidatos, problemas }
     );
   }

@@ -378,6 +378,7 @@ export function RhAlteracoesMensaisManager() {
                   value={filtros.funcionarioId}
                   onChange={(v) => handleFiltroChange("funcionarioId", v || "")}
                   allowClear
+                  className="min-w-[320px]"
                 />
           </div>
           <div>
@@ -575,6 +576,7 @@ export function RhAlteracoesMensaisManager() {
                   onChange={(v) => setForm((prev) => ({ ...prev, funcionarioId: v || "" }))}
                   allowClear
                   disabled={isEditing}
+                  className="min-w-[320px]"
                 />
               </div>
 
@@ -715,6 +717,7 @@ export function RhAlteracoesMensaisManager() {
                   value={copiarForm.funcionarioId}
                   onChange={(v) => setCopiarForm((prev) => ({ ...prev, funcionarioId: v || "" }))}
                   allowClear
+                  className="min-w-[320px]"
                 />
               </div>
 

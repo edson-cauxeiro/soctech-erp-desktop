@@ -842,7 +842,7 @@ export function RhProcessamentoManager({
 
       {/* Parâmetros */}
       <FormSurface
-        className="h-[calc(100dvh-14rem)]"
+        className="h-[calc(100dvh-18rem)]"
         title="Parâmetros"
         bodyClassName="p-4"
         footer={

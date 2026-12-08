@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Edit,
-  Filter,
   Plus,
   X,
   AlertTriangle,
@@ -10,12 +9,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Sun,
-  ListTodo,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import {
   Select,
   SelectContent,
@@ -48,8 +47,6 @@ import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { rhApi } from '@/api/rh.api';
 import type {
-  RhFeriasSaldoDto,
-  RhFeriasSaldosListarInput,
   RhMarcacaoFeriasDto,
   RhMarcacoesFeriasListarInput,
 } from '@/@types/electron';
@@ -102,13 +99,6 @@ interface FuncionarioOption {
 }
 
 export function RhFeriasManager() {
-  const [filtrosSaldos, setFiltrosSaldos] = useState<RhFeriasSaldosListarInput>({
-    skip: 0,
-    take: TAKE,
-  });
-  const [skipSaldos, setSkipSaldos] = useState(0);
-  const [paginaSaldos, setPaginaSaldos] = useState<{ total: number; items: RhFeriasSaldoDto[] }>({ total: 0, items: [] });
-
   const [filtrosMarcacoes, setFiltrosMarcacoes] = useState<RhMarcacoesFeriasListarInput>({
     skip: 0,
     take: TAKE,
@@ -141,20 +131,6 @@ export function RhFeriasManager() {
     void carregarFuncionarios();
   }, [carregarFuncionarios]);
 
-  const carregarSaldos = useCallback(async () => {
-    setCarregando(true);
-    try {
-      const resp = await rhApi.ferias.saldos.listar(filtrosSaldos);
-      if (resp.success) setPaginaSaldos({ total: resp.data.total, items: resp.data.items });
-      else { setPaginaSaldos({ total: 0, items: [] }); toast.error('Erro ao carregar saldos', { description: resp.error?.message }); }
-    } catch {
-      setPaginaSaldos({ total: 0, items: [] });
-      toast.error('Erro inesperado ao carregar saldos.');
-    } finally {
-      setCarregando(false);
-    }
-  }, [filtrosSaldos]);
-
   const carregarMarcacoes = useCallback(async () => {
     setCarregando(true);
     try {
@@ -169,7 +145,6 @@ export function RhFeriasManager() {
     }
   }, [filtrosMarcacoes]);
 
-  useEffect(() => { void carregarSaldos(); }, [carregarSaldos]);
   useEffect(() => { void carregarMarcacoes(); }, [carregarMarcacoes]);
 
   const handleSubmitMarcacao = async (data: MarcacaoFeriasFormData) => {
@@ -232,22 +207,24 @@ export function RhFeriasManager() {
 
   const inativarMarcacao = async (m: RhMarcacaoFeriasDto) => {
     if (!confirm('Tem certeza que deseja cancelar esta marcação?')) return;
+    if (!m.id || m.id.trim() === '') {
+      toast.error('ID da marcação inválido.');
+      return;
+    }
     try {
       const resp = await rhApi.ferias.marcacoes.inativar(m.id);
       if (resp.success) {
         toast.success('Marcação cancelada.');
         void carregarMarcacoes();
-      } else toast.error('Erro ao cancelar', { description: resp.error?.message });
+      } else {
+        const err = resp as { success: false; error: { message: string; details?: unknown } };
+        const details = err.error?.details ? ` - ${JSON.stringify(err.error.details)}` : '';
+        toast.error('Erro ao cancelar', { description: `${err.error?.message}${details}` });
+      }
     } catch {
       toast.error('Erro inesperado.');
     }
   };
-
-  const totalSaldos = paginaSaldos.total;
-  const inicioSaldos = totalSaldos === 0 ? 0 : skipSaldos + 1;
-  const fimSaldos = skipSaldos + paginaSaldos.items.length;
-  const temAntSaldos = skipSaldos > 0;
-  const temProxSaldos = skipSaldos + TAKE < totalSaldos;
 
   const totalMarcacoes = paginaMarcacoes.total;
   const inicioMarcacoes = totalMarcacoes === 0 ? 0 : skipMarcacoes + 1;
@@ -267,195 +244,56 @@ export function RhFeriasManager() {
 
   return (
     <div className="space-y-4" data-testid="rh-ferias">
-      {/* Filtros Saldos */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="flex items-center gap-2">
-            <Filter className="w-5 h-5" />
-            Filtros Saldos
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void carregarSaldos(); }}>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div>
-                <Label htmlFor="ferias-funcionario" className="mb-1 block">Funcionário</Label>
-                <Select value={filtrosSaldos.funcionarioId || ''} onValueChange={(v) => setFiltrosSaldos({ ...filtrosSaldos, funcionarioId: v || undefined, skip: 0 })}>
-                  <SelectTrigger id="ferias-funcionario"><SelectValue placeholder="Todos" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">Todos</SelectItem>
-                    {funcionarios.map((f) => <SelectItem key={f.id} value={f.id}>{f.codigo} - {f.nome}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="ferias-ano" className="mb-1 block">Ano</Label>
-                <Input
-                  id="ferias-ano"
-                  type="number"
-                  value={filtrosSaldos.ano || ''}
-                  onChange={(e) => setFiltrosSaldos({ ...filtrosSaldos, ano: e.target.value ? Number(e.target.value) : undefined, skip: 0 })}
-                  placeholder="Todos"
-                />
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <Button type="submit" disabled={carregando}>
-                <Loader2 className={cn('w-4 h-4 mr-2', carregando ? 'animate-spin' : '')} />
-                Atualizar
-              </Button>
-              <Button type="button" variant="outline" onClick={() => {
-                setFiltrosSaldos({ skip: 0, take: TAKE });
-                setSkipSaldos(0);
-              }}>
-                <X className="w-4 h-4 mr-2" /> Limpar
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-
-      {/* Tabela Saldos */}
-      <Card>
-        <CardHeader className="pb-2 flex flex-row items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <ListTodo className="w-5 h-5" />
-            Saldos de Férias
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Funcionário</TableHead>
-                  <TableHead className="w-[80px] text-center">Ano</TableHead>
-                  <TableHead className="w-[100px] text-right">Direito</TableHead>
-                  <TableHead className="w-[100px] text-right">Transitados</TableHead>
-                  <TableHead className="w-[100px] text-right">Marcados</TableHead>
-                  <TableHead className="w-[100px] text-right">Gozados</TableHead>
-                  <TableHead className="w-[100px] text-right">Saldo</TableHead>
-                  <TableHead className="w-[140px] text-center">Subsídio Proc.</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {carregando ? (
-                  <TableRow>
-                    <TableCell colSpan={9} className="text-center py-8">
-                      <Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" />
-                    </TableCell>
-                  </TableRow>
-                ) : paginaSaldos.items.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
-                      Nenhum saldo de férias encontrado.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  paginaSaldos.items.map((s) => {
-                    const saldo = Number(s.diasDireito) + Number(s.diasTransitados) - Number(s.diasGozados);
-                    return (
-                      <TableRow key={s.id}>
-                        <TableCell>{getFuncionarioNome(s.funcionarioId)}</TableCell>
-                        <TableCell className="text-center">{s.ano}</TableCell>
-                        <TableCell className="text-right font-mono text-sm">{Number(s.diasDireito).toFixed(2)}</TableCell>
-                        <TableCell className="text-right font-mono text-sm">{Number(s.diasTransitados).toFixed(2)}</TableCell>
-                        <TableCell className="text-right font-mono text-sm">{Number(s.diasMarcados).toFixed(2)}</TableCell>
-                        <TableCell className="text-right font-mono text-sm">{Number(s.diasGozados).toFixed(2)}</TableCell>
-                        <TableCell className="text-right font-mono text-sm font-semibold">{saldo.toFixed(2)}</TableCell>
-                        <TableCell className="text-center">
-                          {s.subsidioFeriasProcessado ? (
-                            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">Sim</span>
-                          ) : (
-                            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">Não</span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
-
-          {totalSaldos > 0 && (
-            <div className="mt-4 flex items-center justify-between">
-              <div className="text-sm text-muted-foreground">
-                Mostrando {inicioSaldos} a {fimSaldos} de {totalSaldos}
-              </div>
-              <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm" onClick={() => setSkipSaldos(s => Math.max(0, s - TAKE))} disabled={!temAntSaldos}>
-                  <ChevronLeft className="w-4 h-4" />
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => setSkipSaldos(s => s + TAKE)} disabled={!temProxSaldos}>
-                  <ChevronRight className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Filtros Marcações */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="flex items-center gap-2">
-            <Filter className="w-5 h-5" />
-            Filtros Marcações
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void carregarMarcacoes(); }}>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-              <div>
-                <Label htmlFor="marc-funcionario" className="mb-1 block">Funcionário</Label>
-                <Select value={filtrosMarcacoes.funcionarioId || ''} onValueChange={(v) => setFiltrosMarcacoes({ ...filtrosMarcacoes, funcionarioId: v || undefined, skip: 0 })}>
-                  <SelectTrigger id="marc-funcionario"><SelectValue placeholder="Todos" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">Todos</SelectItem>
-                    {funcionarios.map((f) => <SelectItem key={f.id} value={f.id}>{f.codigo} - {f.nome}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="marc-ano" className="mb-1 block">Ano</Label>
-                <Input
-                  id="marc-ano"
-                  type="number"
-                  value={filtrosMarcacoes.ano || ''}
-                  onChange={(e) => setFiltrosMarcacoes({ ...filtrosMarcacoes, ano: e.target.value ? Number(e.target.value) : undefined, skip: 0 })}
-                  placeholder="Todos"
-                />
-              </div>
-              <div>
-                <Label htmlFor="marc-estado" className="mb-1 block">Estado</Label>
-                <Select value={filtrosMarcacoes.estado || ''} onValueChange={(v) => setFiltrosMarcacoes({ ...filtrosMarcacoes, estado: (v as any) || undefined, skip: 0 })}>
-                  <SelectTrigger id="marc-estado"><SelectValue placeholder="Todos" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">Todos</SelectItem>
-                    <SelectItem value="PLANEADA">Planeada</SelectItem>
-                    <SelectItem value="APROVADA">Aprovada</SelectItem>
-                    <SelectItem value="GOZADA">Gozada</SelectItem>
-                    <SelectItem value="CANCELADA">Cancelada</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <Button type="submit" disabled={carregando}>
-                <Loader2 className={cn('w-4 h-4 mr-2', carregando ? 'animate-spin' : '')} />
-                Atualizar
-              </Button>
-              <Button type="button" variant="outline" onClick={() => {
-                setFiltrosMarcacoes({ skip: 0, take: TAKE });
-                setSkipMarcacoes(0);
-              }}>
-                <X className="w-4 h-4 mr-2" /> Limpar
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+      {/* Filtros Marcações - Simplificados */}
+      <div className="flex flex-wrap items-end gap-4 bg-card border border-border rounded-xl p-4 shadow-[var(--shadow-card)]">
+        <div className="flex-1 min-w-[200px]">
+          <Label htmlFor="marc-funcionario" className="mb-1 block">Funcionário</Label>
+          <SearchSelect
+            id="marc-funcionario"
+            placeholder="Todos os funcionários…"
+            options={funcionarios.map((f) => ({ value: f.id, label: `${f.codigo} - ${f.nome}` }))}
+            value={filtrosMarcacoes.funcionarioId || undefined}
+            onChange={(v) => setFiltrosMarcacoes({ ...filtrosMarcacoes, funcionarioId: v || undefined, skip: 0 })}
+            allowClear
+            className="min-w-[320px]"
+          />
+        </div>
+        <div className="w-40">
+          <Label htmlFor="marc-ano" className="mb-1 block">Ano</Label>
+          <Input
+            id="marc-ano"
+            type="number"
+            value={filtrosMarcacoes.ano || ''}
+            onChange={(e) => setFiltrosMarcacoes({ ...filtrosMarcacoes, ano: e.target.value ? Number(e.target.value) : undefined, skip: 0 })}
+            placeholder="Todos"
+          />
+        </div>
+        <div className="w-44">
+          <Label htmlFor="marc-estado" className="mb-1 block">Estado</Label>
+          <Select value={filtrosMarcacoes.estado || ''} onValueChange={(v) => setFiltrosMarcacoes({ ...filtrosMarcacoes, estado: (v as any) || undefined, skip: 0 })}>
+            <SelectTrigger id="marc-estado"><SelectValue placeholder="Todos" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">Todos</SelectItem>
+              <SelectItem value="PLANEADA">Planeada</SelectItem>
+              <SelectItem value="APROVADA">Aprovada</SelectItem>
+              <SelectItem value="GOZADA">Gozada</SelectItem>
+              <SelectItem value="CANCELADA">Cancelada</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex gap-2">
+          <Button type="button" onClick={() => void carregarMarcacoes()} disabled={carregando}>
+            <Loader2 className={cn('w-4 h-4 mr-2', carregando ? 'animate-spin' : '')} />
+            Atualizar
+          </Button>
+          <Button type="button" variant="outline" onClick={() => {
+            setFiltrosMarcacoes({ skip: 0, take: TAKE });
+            setSkipMarcacoes(0);
+          }}>
+            <X className="w-4 h-4 mr-2" /> Limpar
+          </Button>
+        </div>
+      </div>
 
       {/* Tabela Marcações */}
       <Card>
@@ -471,7 +309,6 @@ export function RhFeriasManager() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[60px]">Ações</TableHead>
                   <TableHead>Funcionário</TableHead>
                   <TableHead className="w-[80px] text-center">Ano</TableHead>
                   <TableHead className="w-[140px]">Início</TableHead>
@@ -479,6 +316,7 @@ export function RhFeriasManager() {
                   <TableHead className="w-[80px] text-right">Dias</TableHead>
                   <TableHead className="w-[120px]">Estado</TableHead>
                   <TableHead>Observação</TableHead>
+                  <TableHead className="w-[180px] text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -497,8 +335,19 @@ export function RhFeriasManager() {
                 ) : (
                   paginaMarcacoes.items.map((m) => (
                     <TableRow key={m.id}>
+                      <TableCell>{getFuncionarioNome(m.funcionarioId)}</TableCell>
+                      <TableCell className="text-center">{m.ano}</TableCell>
+                      <TableCell>{formatDataBr(m.dataInicio)}</TableCell>
+                      <TableCell>{formatDataBr(m.dataFim)}</TableCell>
+                      <TableCell className="text-right font-mono text-sm">{Number(m.dias).toFixed(2)}</TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-1">
+                        <span className={cn('inline-flex items-center px-2 py-1 rounded-full text-xs font-medium', MARCACAO_ESTADO_BADGE[m.estado])}>
+                          {MARCACAO_ESTADO_LABEL[m.estado]}
+                        </span>
+                      </TableCell>
+                      <TableCell className="max-w-[200px] truncate">{m.observacao || '—'}</TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1">
                           <Button variant="ghost" size="icon" onClick={() => abrirParaEditarMarcacao(m)} title="Editar"><Edit className="w-4 h-4" /></Button>
                           {m.estado === 'PLANEADA' && (
                             <>
@@ -511,17 +360,6 @@ export function RhFeriasManager() {
                           )}
                         </div>
                       </TableCell>
-                      <TableCell>{getFuncionarioNome(m.funcionarioId)}</TableCell>
-                      <TableCell className="text-center">{m.ano}</TableCell>
-                      <TableCell>{formatDataBr(m.dataInicio)}</TableCell>
-                      <TableCell>{formatDataBr(m.dataFim)}</TableCell>
-                      <TableCell className="text-right font-mono text-sm">{Number(m.dias).toFixed(2)}</TableCell>
-                      <TableCell>
-                        <span className={cn('inline-flex items-center px-2 py-1 rounded-full text-xs font-medium', MARCACAO_ESTADO_BADGE[m.estado])}>
-                          {MARCACAO_ESTADO_LABEL[m.estado]}
-                        </span>
-                      </TableCell>
-                      <TableCell className="max-w-[200px] truncate">{m.observacao || '—'}</TableCell>
                     </TableRow>
                   ))
                 )}
@@ -561,15 +399,16 @@ export function RhFeriasManager() {
                   control={formMarcacao.control}
                   name="funcionarioId"
                   render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="sm:col-span-2">
                       <FormLabel>Funcionário *</FormLabel>
                       <FormControl>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                          <SelectContent>
-                            {funcionarios.map((f) => <SelectItem key={f.id} value={f.id}>{f.codigo} - {f.nome}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
+                        <SearchSelect
+                          placeholder="Selecione funcionário..."
+                          options={funcionarios.map((f) => ({ value: f.id, label: `${f.codigo} - ${f.nome}` }))}
+                          value={field.value || undefined}
+                          onChange={(v) => field.onChange(v || undefined)}
+                          allowClear
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

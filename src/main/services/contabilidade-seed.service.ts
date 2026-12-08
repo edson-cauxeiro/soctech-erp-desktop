@@ -62,6 +62,7 @@ export const DIARIOS_PADRAO: DiarioSeed[] = [
   { codigo: 'CX', designacao: 'Diário de caixa', tipo: 'caixa' },
   { codigo: 'BC', designacao: 'Diário de banco', tipo: 'banco' },
   { codigo: 'OD', designacao: 'Diário de operações diversas', tipo: 'geral' },
+  { codigo: 'SL', designacao: 'Diário de salários', tipo: 'salarios' },
   { codigo: 'AB', designacao: 'Diário de abertura', tipo: 'abertura' },
   { codigo: 'AP', designacao: 'Diário de apuramentos', tipo: 'ajustamento' },
   { codigo: 'LG', designacao: 'Diário de liquidações', tipo: 'liquidacao' },

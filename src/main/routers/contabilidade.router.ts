@@ -92,8 +92,8 @@ export function registerContabilidadeRouter(): void {
     return contabilidadeController.fecharPeriodo(id);
   });
 
-  handle('contabilidade:periodos:reabrir', async (_, id: string) => {
-    return contabilidadeController.reabrirPeriodo(id);
+  handle('contabilidade:periodos:reabrir', async (_, id: string, motivo?: string) => {
+    return contabilidadeController.reabrirPeriodo(id, motivo);
   });
 
   handle('contabilidade:periodos:bloquear', async (_, id: string) => {

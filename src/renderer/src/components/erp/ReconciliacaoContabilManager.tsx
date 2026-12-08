@@ -239,6 +239,7 @@ export function ReconciliacaoContabilManager() {
               { value: "7", label: "7 dias" },
               { value: "10", label: "10 dias" },
               { value: "15", label: "15 dias" },
+              { value: "30", label: "30 dias" },
             ]}
             placeholder="± dias"
           />

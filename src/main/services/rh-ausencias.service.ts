@@ -208,6 +208,27 @@ export class RhAusenciasService {
     return updated;
   }
 
+  async apagar(id: string, empresaId: string | null, usuarioId: string): Promise<void> {
+    const empresa = this.exigirEmpresa(empresaId);
+    const existing = await this.obter(id, empresa);
+    if (!existing) throw new Error('Ausência não encontrada.');
+
+    await this.prisma.rhAusencia.delete({
+      where: { id },
+    });
+
+    await this.audit.registarOperacao({
+      empresaId: empresa,
+      utilizadorId: usuarioId,
+      acao: 'eliminar',
+      entidade: 'RhAusencia',
+      entidadeId: id,
+      modulo: 'rh',
+      descricao: `Ausência ${id} apagada`,
+      dadosAnteriores: existing,
+    });
+  }
+
   async marcarProcessada(ids: string[], empresaId: string | null, dataProcessamento: Date): Promise<void> {
     const empresa = this.exigirEmpresa(empresaId);
     await this.prisma.rhAusencia.updateMany({

@@ -35,6 +35,8 @@ const linhaSchema = z
     const debito = Number(linha.debito || '0');
     const credito = Number(linha.credito || '0');
     if (debito > 0 && credito > 0) {
+      // Adicionar erro a AMBOS os campos para que desapareça ao corrigir qualquer um
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Débito e crédito são mutuamente exclusivos', path: ['debito'] });
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Débito e crédito são mutuamente exclusivos', path: ['credito'] });
     }
     if (debito === 0 && credito === 0) {
@@ -51,8 +53,9 @@ export const lancamentoDraftSchema = z
     diarioId: z.string().trim().min(1, 'Diário obrigatório'),
     dataContabilistica: z.string().trim().min(1, 'Data contabilística obrigatória'),
     dataDocumento: z.string().optional().nullable(),
+    tipoDocumento: z.string().optional().nullable(),
     descricao: z.string().trim().min(1, 'Descrição obrigatória'),
-    linhas: z.array(linhaSchema).min(2, 'O lançamento deve ter pelo menos duas linhas'),
+    linhas: z.array(linhaSchema).min(1, 'O lançamento deve ter pelo menos uma linha'),
   })
   .superRefine((draft, ctx) => {
     let debito = 0;

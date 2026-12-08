@@ -4625,7 +4625,7 @@ export interface ErpApi {
         data: AlterarEstadoPeriodoInput
       ) => Promise<IpcResponse<PeriodoContabilDto>>;
       fechar: (id: string) => Promise<IpcResponse<PeriodoContabilDto>>;
-      reabrir: (id: string) => Promise<IpcResponse<PeriodoContabilDto>>;
+      reabrir: (id: string, motivo?: string) => Promise<IpcResponse<PeriodoContabilDto>>;
       bloquear: (id: string) => Promise<IpcResponse<PeriodoContabilDto>>;
     };
     mapeamentos: {
@@ -4919,7 +4919,7 @@ export interface ErpApi {
         input?: RhRecibosListarInput
       ) => Promise<IpcResponse<RhRecibosPaginaDto>>;
       obter: (id: string) => Promise<IpcResponse<RhReciboResumoDto>>;
-      gerarPdf: (input: RhRecibosGerarPdfInput) => Promise<IpcResponse<ArrayBuffer>>;
+      gerarPdf: (input: RhRecibosGerarPdfInput) => Promise<IpcResponse<string[]>>;
       registarImpressao: (id: string) => Promise<IpcResponse<void>>;
     };
     // Pagamentos (RH-504)
@@ -4946,6 +4946,7 @@ export interface ErpApi {
       atualizar: (dados: RhAusenciaAtualizarInput) => Promise<IpcResponse<RhAusenciaDto>>;
       aprovar: (dados: RhAusenciaAprovarInput) => Promise<IpcResponse<RhAusenciaDto>>;
       inativar: (id: string) => Promise<IpcResponse<RhAusenciaDto>>;
+      apagar: (id: string) => Promise<IpcResponse<void>>;
     };
     // Horas Extra (RH-602)
     horasExtra: {

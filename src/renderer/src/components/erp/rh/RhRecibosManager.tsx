@@ -139,16 +139,28 @@ export function RhRecibosManager() {
     setFiltros(FILTROS_INICIAIS);
   };
 
+  const base64ToBlob = (base64: string, mimeType: string): Blob => {
+    const byteCharacters = atob(base64);
+    const byteNumbers = new Array(byteCharacters.length);
+    for (let i = 0; i < byteCharacters.length; i++) {
+      byteNumbers[i] = byteCharacters.charCodeAt(i);
+    }
+    const byteArray = new Uint8Array(byteNumbers);
+    return new Blob([byteArray], { type: mimeType });
+  };
+
   const verPdf = async (recibo: RhReciboResumoDto) => {
     try {
       const resp = await rhApi.recibos.gerarPdf({ reciboIds: [recibo.id] });
-      if (resp.success) {
-        const blob = new Blob([resp.data], { type: "application/pdf" });
+      if (resp.success && resp.data?.length > 0) {
+        const base64 = resp.data[0];
+        const blob = base64ToBlob(base64, "application/pdf");
         const url = URL.createObjectURL(blob);
         window.open(url, "_blank");
         void rhApi.recibos.registarImpressao(recibo.id);
       } else {
-        toast.error(resp.error?.message || "Erro ao gerar PDF.");
+        const err = resp as { success: false; error: { message: string } };
+        toast.error(err.error?.message || "Erro ao gerar PDF.");
       }
     } catch {
       toast.error("Erro inesperado ao gerar PDF.");
@@ -163,13 +175,17 @@ export function RhRecibosManager() {
     }
     try {
       const resp = await rhApi.recibos.gerarPdf({ reciboIds: selecionados.map((r) => r.id) });
-      if (resp.success) {
-        const blob = new Blob([resp.data], { type: "application/pdf" });
-        const url = URL.createObjectURL(blob);
-        window.open(url, "_blank");
+      if (resp.success && resp.data?.length > 0) {
+        for (let i = 0; i < resp.data.length; i++) {
+          const base64 = resp.data[i];
+          const blob = base64ToBlob(base64, "application/pdf");
+          const url = URL.createObjectURL(blob);
+          window.open(url, "_blank");
+        }
         for (const r of selecionados) void rhApi.recibos.registarImpressao(r.id);
       } else {
-        toast.error(resp.error?.message || "Erro ao gerar PDF em lote.");
+        const err = resp as { success: false; error: { message: string } };
+        toast.error(err.error?.message || "Erro ao gerar PDF em lote.");
       }
     } catch {
       toast.error("Erro inesperado ao gerar PDF em lote.");
@@ -280,6 +296,7 @@ export function RhRecibosManager() {
               value={filtros.funcionarioId || undefined}
               onChange={(v) => atualizarFiltro("funcionarioId", v || "")}
               allowClear
+              className="min-w-[320px]"
             />
           </div>
 

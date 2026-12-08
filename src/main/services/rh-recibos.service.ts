@@ -210,7 +210,7 @@ export class RhRecibosService {
     return rhRecibosPdfService.gerarPdf(reciboId);
   }
 
-  async gerarPdfLote(reciboIds: string[]): Promise<Buffer[]> {
+  async gerarPdfLote(reciboIds: string[]): Promise<string[]> {
     return rhRecibosPdfService.gerarPdfLote(reciboIds);
   }
 

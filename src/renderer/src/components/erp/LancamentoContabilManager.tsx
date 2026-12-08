@@ -267,13 +267,34 @@ export function LancamentoContabilManager() {
                         <td className="px-3 py-2"><StatusBadge tone={ESTADO_TONE[item.estado] ?? 'neutral'}>{item.estado}</StatusBadge></td>
                         <td className="px-3 py-2">
                           <div className="flex justify-end gap-1">
-                            <Button type="button" variant="ghost" size="icon" title="Editar" onClick={() => void abrirEditar(item)} disabled={item.estado !== 'rascunho' || aTrabalhar}>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              title={item.estado !== 'rascunho' ? 'Apenas lançamentos em rascunho podem ser editados' : 'Editar'}
+                              onClick={() => abrirEditar(item)}
+                              disabled={item.estado !== 'rascunho' || aTrabalhar}
+                            >
                               <Edit3 className="w-4 h-4" />
                             </Button>
-                            <Button type="button" variant="ghost" size="icon" title="Validar" onClick={() => void validar(item)} disabled={item.estado !== 'rascunho' || aTrabalhar}>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              title={item.estado !== 'rascunho' ? 'Apenas lançamentos em rascunho podem ser validados' : 'Validar'}
+                              onClick={() => validar(item)}
+                              disabled={item.estado !== 'rascunho' || aTrabalhar}
+                            >
                               {aTrabalhar ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                             </Button>
-                            <Button type="button" variant="ghost" size="icon" title="Estornar" onClick={() => void estornar(item)} disabled={item.estado !== 'validado' || aTrabalhar}>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              title={item.estado !== 'validado' ? 'Apenas lançamentos validados podem ser estornados' : 'Estornar'}
+                              onClick={() => estornar(item)}
+                              disabled={item.estado !== 'validado' || aTrabalhar}
+                            >
                               <RotateCcw className="w-4 h-4" />
                             </Button>
                           </div>

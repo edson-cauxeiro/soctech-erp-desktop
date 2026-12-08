@@ -188,7 +188,9 @@ export class RhFuncionarioService {
     const empresa = this.exigirEmpresa(empresaId);
     const where: Prisma.RhFuncionarioWhereInput = {
       empresaId: empresa,
-      ...(filtros.estado ? { estado: filtros.estado } : {}),
+      ...(filtros.estado
+        ? { estado: filtros.estado }
+        : { estado: { not: 'INATIVO' } }), // Por defeito, ocultar inativos
       ...(filtros.departamentoId ? { departamentoId: filtros.departamentoId } : {}),
       ...(filtros.codigo ? { codigo: { contains: filtros.codigo, mode: 'insensitive' } } : {}),
       ...(filtros.nif ? { nif: { contains: filtros.nif, mode: 'insensitive' } } : {}),

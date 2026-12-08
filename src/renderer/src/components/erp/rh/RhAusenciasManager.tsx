@@ -10,11 +10,13 @@ import {
   Loader2,
   ChevronLeft,
   ChevronRight,
+  Trash2,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import {
   Select,
   SelectContent,
@@ -213,12 +215,41 @@ export function RhAusenciasManager() {
 
   const inativar = async (a: RhAusenciaDto) => {
     if (!confirm('Tem certeza que deseja cancelar esta ausência?')) return;
+    if (!a.id || a.id.trim() === '') {
+      toast.error('ID da ausência inválido.');
+      return;
+    }
     try {
       const resp = await rhApi.ausencias.inativar(a.id);
       if (resp.success) {
         toast.success('Ausência cancelada.');
         void carregarAusencias();
-      } else toast.error('Erro ao cancelar', { description: resp.error?.message });
+      } else {
+        const err = resp as { success: false; error: { message: string; details?: unknown } };
+        const details = err.error?.details ? ` - ${JSON.stringify(err.error.details)}` : '';
+        toast.error('Erro ao cancelar', { description: `${err.error?.message}${details}` });
+      }
+    } catch {
+      toast.error('Erro inesperado.');
+    }
+  };
+
+  const apagar = async (a: RhAusenciaDto) => {
+    if (!confirm('Tem certeza que deseja apagar esta ausência? Esta ação é irreversível.')) return;
+    if (!a.id || a.id.trim() === '') {
+      toast.error('ID da ausência inválido.');
+      return;
+    }
+    try {
+      const resp = await rhApi.ausencias.apagar(a.id);
+      if (resp.success) {
+        toast.success('Ausência apagada.');
+        void carregarAusencias();
+      } else {
+        const err = resp as { success: false; error: { message: string; details?: unknown } };
+        const details = err.error?.details ? ` - ${JSON.stringify(err.error.details)}` : '';
+        toast.error('Erro ao apagar', { description: `${err.error?.message}${details}` });
+      }
     } catch {
       toast.error('Erro inesperado.');
     }
@@ -253,15 +284,17 @@ export function RhAusenciasManager() {
         <CardContent>
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void carregarAusencias(); }}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-              <div>
+              <div className="sm:col-span-2 lg:col-span-3">
                 <Label htmlFor="aus-funcionario" className="mb-1 block">Funcionário</Label>
-                <Select value={filtros.funcionarioId || ''} onValueChange={(v) => setFiltros({ ...filtros, funcionarioId: v || undefined, skip: 0 })}>
-                  <SelectTrigger id="aus-funcionario"><SelectValue placeholder="Todos" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">Todos</SelectItem>
-                    {funcionarios.map((f) => <SelectItem key={f.id} value={f.id}>{f.codigo} - {f.nome}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <SearchSelect
+                  id="aus-funcionario"
+                  placeholder="Todos os funcionários…"
+                  options={funcionarios.map((f) => ({ value: f.id, label: `${f.codigo} - ${f.nome}` }))}
+                  value={filtros.funcionarioId || undefined}
+                  onChange={(v) => setFiltros({ ...filtros, funcionarioId: v || undefined, skip: 0 })}
+                  allowClear
+                  className="min-w-[320px]"
+                />
               </div>
               <div>
                 <Label htmlFor="aus-tipo" className="mb-1 block">Tipo</Label>
@@ -335,14 +368,13 @@ export function RhAusenciasManager() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[60px]">Ações</TableHead>
                   <TableHead>Funcionário</TableHead>
                   <TableHead>Tipo</TableHead>
                   <TableHead className="w-[140px]">Início</TableHead>
                   <TableHead className="w-[140px]">Fim</TableHead>
                   <TableHead className="w-[80px] text-right">Dias</TableHead>
                   <TableHead className="w-[120px]">Estado</TableHead>
-                  <TableHead>Observação</TableHead>
+                  <TableHead className="w-[160px] text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -361,20 +393,6 @@ export function RhAusenciasManager() {
                 ) : (
                   pagina.items.map((a) => (
                     <TableRow key={a.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-1">
-                          <Button variant="ghost" size="icon" onClick={() => abrirParaEditar(a)} title="Editar"><Edit className="w-4 h-4" /></Button>
-                          {a.estado === 'PENDENTE' && (
-                            <>
-                              <Button variant="ghost" size="icon" onClick={() => aprovar(a, 'APROVADO')} title="Aprovar" className="text-green-600"><CheckCircle2 className="w-4 h-4" /></Button>
-                              <Button variant="ghost" size="icon" onClick={() => aprovar(a, 'REJEITADO')} title="Rejeitar" className="text-red-600"><X className="w-4 h-4" /></Button>
-                            </>
-                          )}
-                          {a.estado !== 'CANCELADO' && (
-                            <Button variant="ghost" size="icon" onClick={() => inativar(a)} title="Cancelar" className="text-gray-600"><AlertTriangle className="w-4 h-4" /></Button>
-                          )}
-                        </div>
-                      </TableCell>
                       <TableCell>{getFuncionarioNome(a.funcionarioId)}</TableCell>
                       <TableCell>{getTipoDescricao(a.tipoId)}</TableCell>
                       <TableCell>{formatDataBr(a.dataInicio)}</TableCell>
@@ -385,7 +403,21 @@ export function RhAusenciasManager() {
                           {ESTADO_LABEL[a.estado]}
                         </span>
                       </TableCell>
-                      <TableCell className="max-w-[200px] truncate">{a.observacao || '—'}</TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button variant="ghost" size="icon" onClick={() => abrirParaEditar(a)} title="Editar"><Edit className="w-4 h-4" /></Button>
+                          {a.estado === 'PENDENTE' && (
+                            <>
+                              <Button variant="ghost" size="icon" onClick={() => aprovar(a, 'APROVADO')} title="Aprovar" className="text-green-600"><CheckCircle2 className="w-4 h-4" /></Button>
+                              <Button variant="ghost" size="icon" onClick={() => aprovar(a, 'REJEITADO')} title="Rejeitar" className="text-red-600"><X className="w-4 h-4" /></Button>
+                            </>
+                          )}
+                          {a.estado !== 'CANCELADO' && (
+                            <Button variant="ghost" size="icon" onClick={() => inativar(a)} title="Cancelar" className="text-gray-600"><AlertTriangle className="w-4 h-4" /></Button>
+                          )}
+                          <Button variant="ghost" size="icon" onClick={() => apagar(a)} title="Apagar" className="text-red-600"><Trash2 className="w-4 h-4" /></Button>
+                        </div>
+                      </TableCell>
                     </TableRow>
                   ))
                 )}
@@ -426,15 +458,17 @@ export function RhAusenciasManager() {
                   control={form.control}
                   name="funcionarioId"
                   render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="sm:col-span-2">
                       <FormLabel>Funcionário *</FormLabel>
                       <FormControl>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                          <SelectContent>
-                            {funcionarios.map((f) => <SelectItem key={f.id} value={f.id}>{f.codigo} - {f.nome}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
+                        <SearchSelect
+                          placeholder="Selecione funcionário..."
+                          options={funcionarios.map((f) => ({ value: f.id, label: `${f.codigo} - ${f.nome}` }))}
+                          value={field.value || undefined}
+                          onChange={(v) => field.onChange(v || undefined)}
+                          allowClear
+                          className="min-w-[320px]"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

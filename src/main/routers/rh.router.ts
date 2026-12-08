@@ -65,6 +65,7 @@ import {
   rhOrdemPagamentoIdInputSchema,
   rhOrdemPagamentoGerarFicheiroInputSchema,
   rhPagamentosListarInputSchema,
+  rhPagamentoIdInputSchema,
   rhPagamentoConfirmarInputSchema,
   rhPagamentoEstornarInputSchema,
   criarRhAusenciaSchema,
@@ -418,8 +419,8 @@ export function registerRhRouter(): void {
   );
   handle(
     'rh:ausencias:obter',
-    rhHandler(rhIdSchema, verAusencias, (input, ctx) =>
-      rhAusenciasService.obter(input, ctx.empresaId),
+    rhHandler(rhIdInputSchema, verAusencias, ({ id }, ctx) =>
+      rhAusenciasService.obter(id, ctx.empresaId),
     )
   );
   handle(
@@ -442,8 +443,14 @@ export function registerRhRouter(): void {
   );
   handle(
     'rh:ausencias:inativar',
-    rhHandler(rhIdSchema, gerirAusencias, (input, ctx) =>
-      rhAusenciasService.inativar(input, ctx.empresaId, ctx.utilizadorId),
+    rhHandler(rhIdInputSchema, gerirAusencias, ({ id }, ctx) =>
+      rhAusenciasService.inativar(id, ctx.empresaId, ctx.utilizadorId),
+    )
+  );
+  handle(
+    'rh:ausencias:apagar',
+    rhHandler(rhIdInputSchema, gerirAusencias, ({ id }, ctx) =>
+      rhAusenciasService.apagar(id, ctx.empresaId, ctx.utilizadorId),
     )
   );
 
@@ -456,8 +463,8 @@ export function registerRhRouter(): void {
   );
   handle(
     'rh:horas-extra:obter',
-    rhHandler(rhIdSchema, verHorasExtra, (input, ctx) =>
-      rhHorasExtraService.obter(input, ctx.empresaId),
+    rhHandler(rhIdInputSchema, verHorasExtra, ({ id }, ctx) =>
+      rhHorasExtraService.obter(id, ctx.empresaId),
     )
   );
   handle(
@@ -480,8 +487,8 @@ export function registerRhRouter(): void {
   );
   handle(
     'rh:horas-extra:inativar',
-    rhHandler(rhIdSchema, gerirHorasExtra, (input, ctx) =>
-      rhHorasExtraService.inativar(input, ctx.empresaId, ctx.utilizadorId),
+    rhHandler(rhIdInputSchema, gerirHorasExtra, ({ id }, ctx) =>
+      rhHorasExtraService.inativar(id, ctx.empresaId, ctx.utilizadorId),
     )
   );
 
@@ -508,8 +515,8 @@ export function registerRhRouter(): void {
   );
   handle(
     'rh:ferias:marcacoes:obter',
-    rhHandler(rhIdSchema, verFerias, (input, ctx) =>
-      rhFeriasService.obterMarcacao(input, ctx.empresaId),
+    rhHandler(rhIdInputSchema, verFerias, ({ id }, ctx) =>
+      rhFeriasService.obterMarcacao(id, ctx.empresaId),
     )
   );
   handle(
@@ -532,8 +539,8 @@ export function registerRhRouter(): void {
   );
   handle(
     'rh:ferias:marcacoes:inativar',
-    rhHandler(rhIdSchema, gerirFerias, (input, ctx) =>
-      rhFeriasService.inativarMarcacao(input, ctx.empresaId, ctx.utilizadorId),
+    rhHandler(rhIdInputSchema, gerirFerias, ({ id }, ctx) =>
+      rhFeriasService.inativarMarcacao(id, ctx.empresaId, ctx.utilizadorId),
     )
   );
 
@@ -1134,6 +1141,12 @@ export function registerRhRouter(): void {
     'rh:pagamentos:listar',
     rhHandler(rhPagamentosListarInputSchema, verPagamentos, (input, ctx) =>
       rhPagamentosService.listarPagamentos({ ...input, empresaId: ctx.empresaId })
+    )
+  );
+  handle(
+    'rh:pagamentos:obter',
+    rhHandler(rhPagamentoIdInputSchema, verPagamentos, ({ id }, ctx) =>
+      rhPagamentosService.obterPagamento(id, ctx.empresaId)
     )
   );
   handle(

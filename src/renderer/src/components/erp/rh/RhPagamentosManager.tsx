@@ -113,6 +113,8 @@ export function RhPagamentosManager() {
   const [skipPag, setSkipPag] = useState(0);
   const [paginaPags, setPaginaPags] = useState<{ total: number; items: PagamentoResumoDto[] }>({ total: 0, items: [] });
   const [funcionarios, setFuncionarios] = useState<{ id: string; codigo: string; nome: string }[]>([]);
+  const [detalhePagamentoAberto, setDetalhePagamentoAberto] = useState(false);
+  const [detalhePagamento, setDetalhePagamento] = useState<PagamentoResumoDto | null>(null);
   const [pagamentosParaOrdem, setPagamentosParaOrdem] = useState<PagamentoResumoDto[]>([]);
   const [confirmarAberto, setConfirmarAberto] = useState(false);
   const [pagamentoConfirmar, setPagamentoConfirmar] = useState<PagamentoResumoDto | null>(null);
@@ -477,7 +479,7 @@ export function RhPagamentosManager() {
               </div>
               <div>
                 <Label htmlFor="pag-func" className="mb-1 block">Funcionário</Label>
-                <SearchSelect id="pag-func" placeholder="Todos…" options={funcionarios.map((f) => ({ value: f.id, label: `${f.codigo} - ${f.nome}` }))} value={filtrosPag.funcionarioId || undefined} onChange={(v) => setFiltrosPag({ ...filtrosPag, funcionarioId: v || "" })} allowClear />
+                <SearchSelect id="pag-func" placeholder="Todos…" options={funcionarios.map((f) => ({ value: f.id, label: `${f.codigo} - ${f.nome}` }))} value={filtrosPag.funcionarioId || undefined} onChange={(v) => setFiltrosPag({ ...filtrosPag, funcionarioId: v || "" })} allowClear className="min-w-[320px]" />
               </div>
               <div className="lg:col-span-2">
                 <Label htmlFor="pag-search" className="mb-1 block">Pesquisar</Label>
@@ -561,7 +563,7 @@ export function RhPagamentosManager() {
                               <XCircle className="h-4 w-4" /> Estornar
                             </Button>
                           )}
-                          <Button variant="ghost" size="sm" onClick={() => { /* detalhe */ }} className="gap-1 ml-1">
+                          <Button variant="ghost" size="sm" onClick={() => { setDetalhePagamento(p); setDetalhePagamentoAberto(true); }} className="gap-1 ml-1" title="Ver detalhe">
                             <Eye className="h-4 w-4" />
                           </Button>
                         </td>
@@ -646,6 +648,35 @@ export function RhPagamentosManager() {
                 <Download className="mr-2 h-4 w-4" /> Gerar Ficheiro Transferência
               </Button>
             )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Detalhe Pagamento Dialog */}
+      <Dialog open={detalhePagamentoAberto} onOpenChange={setDetalhePagamentoAberto}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><FileText className="h-4 w-4 text-primary" /> Detalhe do Pagamento</DialogTitle>
+            <DialogDescription>Informações do pagamento do funcionário.</DialogDescription>
+          </DialogHeader>
+          {detalhePagamento && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-md border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">Processamento</p><p className="mt-1 font-mono text-lg font-semibold">{detalhePagamento.processamento.tipo} #{detalhePagamento.processamento.sequencia} · {detalhePagamento.processamento.periodo.codigo}/{detalhePagamento.processamento.periodo.ano}</p></div>
+                <div className="rounded-md border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">Funcionário</p><p className="mt-1 font-medium">{detalhePagamento.funcionario.codigo} - {detalhePagamento.funcionario.nome}</p></div>
+                <div className="rounded-md border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">Forma de Pagamento</p><p className="mt-1 font-medium">{FORMA_PAG_LABEL[detalhePagamento.formaPagamento]}</p></div>
+                <div className="rounded-md border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">Estado</p><p className="mt-1 font-medium">{ESTADO_PAG_LABEL[detalhePagamento.estado]}</p></div>
+                <div className="rounded-md border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">Valor Total</p><p className="mt-1 font-mono text-lg font-semibold">{fmtMoeda.format(Number(detalhePagamento.valor) || 0)}</p></div>
+                <div className="rounded-md border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">Valor Pago</p><p className="mt-1 font-mono text-lg font-semibold">{fmtMoeda.format(Number(detalhePagamento.valorPago) || 0)}</p></div>
+                <div className="rounded-md border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">Pendente</p><p className="mt-1 font-mono text-lg font-semibold">{fmtMoeda.format(Number(detalhePagamento.valor) - Number(detalhePagamento.valorPago))}</p></div>
+                <div className="rounded-md border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">Data Pagamento</p><p className="mt-1 font-mono text-lg font-semibold">{detalhePagamento.dataPagamento ? data(detalhePagamento.dataPagamento) : "—"}</p></div>
+                <div className="rounded-md border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">Referência</p><p className="mt-1 font-mono text-sm truncate">{detalhePagamento.referencia ?? "—"}</p></div>
+                <div className="rounded-md border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">Ordem</p><p className="mt-1 font-mono text-sm truncate">{detalhePagamento.ordemId ? `#${detalhePagamento.ordemId.slice(0, 8)}` : "—"}</p></div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button onClick={() => setDetalhePagamentoAberto(false)}>Fechar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

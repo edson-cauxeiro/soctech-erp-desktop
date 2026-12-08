@@ -2,6 +2,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import type { UseFormReturn } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { SearchSelect } from '@/components/ui/SearchSelect';
+import { formatCurrencyInput, parseCurrencyInput } from '@/utils/currency';
 import type { LancamentoDraftValues, LinhaDraftValues } from '@/hooks/useLancamentoDraft';
 
 interface ContaOpcao {
@@ -24,12 +25,15 @@ interface LinhasEditorProps {
 const inputCls =
   'w-full h-9 px-3 rounded-md border border-input bg-background text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors';
 
-function normalizarNumero(valor: string): string {
-  const v = (valor || '').replace(',', '.').replace(/[^0-9.]/g, '');
-  if (v === '') return '0';
-  const parts = v.split('.');
-  if (parts.length <= 1) return v;
-  return `${parts[0]}.${parts.slice(1).join('').slice(0, 4)}`;
+function formatarMoeda(valor: string | number | undefined): string {
+  const num = typeof valor === 'number' ? valor : parseCurrencyInput(String(valor ?? ''));
+  return num > 0 ? formatCurrencyInput(num, 'AOA') : '0,00';
+}
+
+function parseValor(valor: string): string {
+  if (!valor || valor.trim() === '') return '0';
+  const num = parseCurrencyInput(valor);
+  return num.toString();
 }
 
 export function LinhasEditor({ form, fields, append, remove, contas, disabled }: LinhasEditorProps) {
@@ -68,7 +72,7 @@ export function LinhasEditor({ form, fields, append, remove, contas, disabled }:
 
       {fields.length === 0 && (
         <div className="border border-dashed border-border rounded-md p-6 text-center text-sm text-muted-foreground">
-          Adicione pelo menos duas linhas.
+          Adicione pelo menos uma linha.
         </div>
       )}
 
@@ -114,15 +118,21 @@ export function LinhasEditor({ form, fields, append, remove, contas, disabled }:
                       className={`${inputCls} text-right font-mono tabular-nums`}
                       inputMode="decimal"
                       disabled={disabled}
-                      {...register(`linhas.${index}.debito`)}
-                      onChange={(e) =>
-                        setValue(`linhas.${index}.debito`, normalizarNumero(e.target.value), {
+                      value={formatarMoeda(linhas?.[index]?.debito)}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        const parsed = parseValor(raw);
+                        setValue(`linhas.${index}.debito`, parsed, {
                           shouldDirty: true,
                           shouldValidate: true,
-                        })
-                      }
+                        });
+                      }}
                       onFocus={() => {
-                        if ((linhas?.[index]?.debito ?? '0') === '0') setValue(`linhas.${index}.debito`, '');
+                        const current = linhas?.[index]?.debito;
+                        // Only clear if value is exactly '0' or '0,00' (formatted zero)
+                        if (current === '0' || current === '0,00') {
+                          setValue(`linhas.${index}.debito`, '');
+                        }
                       }}
                       onBlur={(e) => {
                         if (e.target.value.trim() === '') setValue(`linhas.${index}.debito`, '0', { shouldValidate: true });
@@ -135,15 +145,21 @@ export function LinhasEditor({ form, fields, append, remove, contas, disabled }:
                       className={`${inputCls} text-right font-mono tabular-nums`}
                       inputMode="decimal"
                       disabled={disabled}
-                      {...register(`linhas.${index}.credito`)}
-                      onChange={(e) =>
-                        setValue(`linhas.${index}.credito`, normalizarNumero(e.target.value), {
+                      value={formatarMoeda(linhas?.[index]?.credito)}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        const parsed = parseValor(raw);
+                        setValue(`linhas.${index}.credito`, parsed, {
                           shouldDirty: true,
                           shouldValidate: true,
-                        })
-                      }
+                        });
+                      }}
                       onFocus={() => {
-                        if ((linhas?.[index]?.credito ?? '0') === '0') setValue(`linhas.${index}.credito`, '');
+                        const current = linhas?.[index]?.credito;
+                        // Only clear if value is exactly '0' or '0,00' (formatted zero)
+                        if (current === '0' || current === '0,00') {
+                          setValue(`linhas.${index}.credito`, '');
+                        }
                       }}
                       onBlur={(e) => {
                         if (e.target.value.trim() === '') setValue(`linhas.${index}.credito`, '0', { shouldValidate: true });
