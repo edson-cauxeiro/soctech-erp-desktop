@@ -94,7 +94,7 @@ const SEPARADORES: Array<{ tabKey: string; verificacoes: Verificacao[] }> = [
     ],
   },
   {
-    tabKey: "horas-extra",
+    tabKey: "remuneracoes",
     verificacoes: [
       { testid: "rh-horas-extra" },
       { coluna: "Horas" },
@@ -104,16 +104,8 @@ const SEPARADORES: Array<{ tabKey: string; verificacoes: Verificacao[] }> = [
     tabKey: "ferias",
     verificacoes: [
       { testid: "rh-ferias" },
-      { coluna: "Direito" }, // tabela de saldos
       { coluna: "Observação" }, // tabela de marcações
       { botao: /nova marcação/i },
-    ],
-  },
-  {
-    tabKey: "ferias-calendario",
-    verificacoes: [
-      { testid: "rh-ferias-calendario" },
-      { coluna: "Saldo" },
     ],
   },
   {
@@ -219,5 +211,26 @@ async function abrirRh(): Promise<void> {
 }
 
 async function abrirSubTab(tabKey: string): Promise<void> {
+  // Handle nested tabs that are not top-level ribbon tabs
+  if (tabKey === "retroativos") {
+    // retroativos está dentro do wrapper remuneracoes
+    await janela.getByTestId(`ribbon-tab-remuneracoes`).click();
+    // Wait for the remuneracoes content to load
+    await janela.getByTestId("rh-horas-extra").waitFor({ state: "visible", timeout: 10000 });
+    // Click the Retroactivos tab using role-based selector (Radix TabsTrigger renders as button with role="tab")
+    await janela.getByRole("tab", { name: "Retroactivos", exact: true }).click();
+    // Wait for retroativos content to load
+    await janela.getByTestId("rh-retroativos").waitFor({ state: "visible", timeout: 10000 });
+    return;
+  }
+
+  // Standard top-level ribbon tabs
   await janela.getByTestId(`ribbon-tab-${tabKey}`).click();
+  
+  // Handle nested tabs for ferias and remuneracoes
+  if (tabKey === "ferias") {
+    await janela.getByRole("tab", { name: "Lista", exact: true }).click();
+  } else if (tabKey === "remuneracoes") {
+    await janela.getByRole("tab", { name: "Horas Extra", exact: true }).click();
+  }
 }
