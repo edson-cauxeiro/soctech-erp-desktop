@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import type { UseFormReturn } from 'react-hook-form';
+import { Controller } from 'react-hook-form';
+import type { UseFormReturn, Control } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { formatCurrencyInput, parseCurrencyInput } from '@/utils/currency';
@@ -43,29 +44,77 @@ function parseValor(valor: string): string {
 }
 
 interface CampoValorProps {
-  valor: string | undefined;
+  /** Valor bruto do formulário (ex: "500") — controlado pelo react-hook-form via register */
+  value?: string;
+  /** Função onChange do register */
+  onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  /** Função onBlur do register */
+  onBlur?: (e: React.FocusEvent<HTMLInputElement>) => void;
   disabled?: boolean;
-  onValorChange: (valor: string) => void;
-  onValorBlur: () => void;
+  /** Callback opcional para lógica customizada (ex: clearErrors) */
+  onValorChange?: (valor: string) => void;
+  /** Callback opcional para lógica customizada no blur */
+  onValorBlur?: () => void;
 }
 
 /**
- * Campo monetário com estado de texto próprio.
+ * Campo monetário com estado de texto próprio, compatível com react-hook-form register.
  *
  * O valor do formulário é sempre um número em notação interna (`1234.56`). O
  * que o utilizador vê enquanto escreve é livre — não há formatação a cada
  * tecla, por isso consegue apagar, seleccionar e voltar a escrever. A
  * formatação (`1 234,56`) só é aplicada ao sair do campo.
  */
-function CampoValor({ valor, disabled, onValorChange, onValorBlur }: CampoValorProps) {
-  const [texto, setTexto] = useState(() => formatarMoeda(valor));
+function CampoValor({
+  value,
+  onChange,
+  onBlur,
+  disabled,
+  onValorChange,
+  onValorBlur,
+}: CampoValorProps) {
+  const [texto, setTexto] = useState(() => formatarMoeda(value));
   const focado = useRef(false);
 
   // Sincroniza o texto quando o valor muda por fora (carregar um lançamento,
   // reset do formulário). Com o campo em foco, o texto é do utilizador.
   useEffect(() => {
-    if (!focado.current) setTexto(formatarMoeda(valor));
-  }, [valor]);
+    if (!focado.current) setTexto(formatarMoeda(value));
+  }, [value]);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setTexto(e.target.value);
+    const parsed = parseValor(e.target.value);
+    // Chama o onChange do register (react-hook-form espera o evento original)
+    onChange?.(e);
+    // Callback customizado com valor normalizado
+    onValorChange?.(parsed);
+  };
+
+  const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    focado.current = false;
+    const normalizado = parseValor(texto);
+    setTexto(formatarMoeda(normalizado));
+    // Chama o onBlur do register para validação
+    onBlur?.(e);
+    // Callback customizado
+    onValorBlur?.();
+  };
+
+  const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    focado.current = true;
+    // Com o campo a zero (mostra `0,00`) o cursor cai no meio do texto e
+    // escrever inseria dígitos no meio do zero («500» tornava-se
+    // «5000,00»). Limpar o zero ao entrar no campo faz com que a escrita
+    // substitua o valor. Se já houver um valor real, selecciona-o todo
+    // para ser substituído pela primeira tecla (comportamento de campo
+    // monetário de folha de cálculo).
+    if (parseValor(texto) === '') {
+      setTexto('');
+    } else {
+      e.currentTarget.select();
+    }
+  };
 
   return (
     <input
@@ -73,33 +122,44 @@ function CampoValor({ valor, disabled, onValorChange, onValorBlur }: CampoValorP
       inputMode="decimal"
       disabled={disabled}
       value={texto}
-      onChange={(e) => {
-        setTexto(e.target.value);
-        // Guarda o valor normalizado, sem validar a cada tecla: o erro
-        // reapareceria a meio da escrita de um número válido.
-        onValorChange(parseValor(e.target.value));
-      }}
-      onFocus={(e) => {
-        focado.current = true;
-        // Com o campo a zero (mostra `0,00`) o cursor cai no meio do texto e
-        // escrever inseria dígitos no meio do zero («500» tornava-se
-        // «5000,00»). Limpar o zero ao entrar no campo faz com que a escrita
-        // substitua o valor. Se já houver um valor real, selecciona-o todo
-        // para ser substituído pela primeira tecla (comportamento de campo
-        // monetário de folha de cálculo).
-        if (parseValor(texto) === '') {
-          setTexto('');
-        } else {
-          e.currentTarget.select();
-        }
-      }}
-      onBlur={() => {
-        focado.current = false;
-        const normalizado = parseValor(texto);
-        setTexto(formatarMoeda(normalizado));
-        onValorChange(normalizado);
-        onValorBlur();
-      }}
+      onChange={handleChange}
+      onBlur={handleBlur}
+      onFocus={handleFocus}
+    />
+  );
+}
+
+/**
+ * Wrapper que usa Controller do react-hook-form para integrar o CampoValor
+ * com field arrays (linhas.${index}.debito/credito).
+ */
+function CampoValorController({
+  control,
+  name,
+  disabled,
+  onValorChange,
+  onValorBlur,
+}: {
+  control: Control<LancamentoDraftValues>;
+  name: `linhas.${number}.debito` | `linhas.${number}.credito`;
+  disabled?: boolean;
+  onValorChange?: (valor: string) => void;
+  onValorBlur?: () => void;
+}) {
+  return (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <CampoValor
+          value={field.value as string | undefined}
+          onChange={field.onChange as (e: React.ChangeEvent<HTMLInputElement>) => void}
+          onBlur={field.onBlur as (e: React.FocusEvent<HTMLInputElement>) => void}
+          disabled={disabled}
+          onValorChange={onValorChange}
+          onValorBlur={onValorBlur}
+        />
+      )}
     />
   );
 }
@@ -182,13 +242,11 @@ export function LinhasEditor({ form, fields, append, remove, contas, disabled }:
                     />
                   </td>
                   <td className="px-3 py-2">
-                    <CampoValor
-                      valor={linhas?.[index]?.debito}
+                    <CampoValorController
+                      control={form.control}
+                      name={`linhas.${index}.debito`}
                       disabled={disabled}
-                      onValorChange={(valor) => {
-                        setValue(`linhas.${index}.debito`, valor, { shouldDirty: true });
-                        // Um valor novo invalida o erro anterior; a validação
-                        // volta a correr quando o campo perde o foco.
+                      onValorChange={() => {
                         clearErrors([`linhas.${index}.debito`, `linhas.${index}.credito`]);
                       }}
                       onValorBlur={() => {
@@ -198,11 +256,11 @@ export function LinhasEditor({ form, fields, append, remove, contas, disabled }:
                     {erros.debito?.message && <p className="text-xs text-destructive mt-1 text-left">{erros.debito.message}</p>}
                   </td>
                   <td className="px-3 py-2">
-                    <CampoValor
-                      valor={linhas?.[index]?.credito}
+                    <CampoValorController
+                      control={form.control}
+                      name={`linhas.${index}.credito`}
                       disabled={disabled}
-                      onValorChange={(valor) => {
-                        setValue(`linhas.${index}.credito`, valor, { shouldDirty: true });
+                      onValorChange={() => {
                         clearErrors([`linhas.${index}.debito`, `linhas.${index}.credito`]);
                       }}
                       onValorBlur={() => {

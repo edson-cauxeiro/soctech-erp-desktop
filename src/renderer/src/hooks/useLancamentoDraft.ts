@@ -144,22 +144,6 @@ export function useLancamentoDraft(defaults?: Partial<LancamentoDraftValues>): U
     name: 'linhas',
   });
 
-  const linhas = form.watch('linhas');
-  const totais = useMemo(() => {
-    let debitoEscalado = 0;
-    let creditoEscalado = 0;
-    for (const l of linhas ?? []) {
-      debitoEscalado += paraEscalado(l.debito);
-      creditoEscalado += paraEscalado(l.credito);
-    }
-    return {
-      debito: debitoEscalado / ESCALA,
-      credito: creditoEscalado / ESCALA,
-      diferenca: (debitoEscalado - creditoEscalado) / ESCALA,
-      equilibrado: debitoEscalado > 0 && debitoEscalado === creditoEscalado,
-    };
-  }, [linhas]);
-
   const append = (linha?: Partial<LinhaDraftValues>) => appendField({ ...linhaVazia(), ...linha });
   const remove = (index: number) => removeField(index);
 
@@ -183,5 +167,5 @@ export function useLancamentoDraft(defaults?: Partial<LancamentoDraftValues>): U
     })),
   });
 
-  return { form, fields, append, remove, totais, toPayload };
+  return { form, fields, append, remove, toPayload };
 }

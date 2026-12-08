@@ -55,7 +55,7 @@ export function LancamentoContabilEditor({ open, onOpenChange, empresaId, lancam
   const [detalheCarregado, setDetalheCarregado] = useState(false);
   const [erroCarregamento, setErroCarregamento] = useState<string | null>(null);
 
-  const { form, fields, append, remove, totais, toPayload } = useLancamentoDraft({
+  const { form, fields, append, remove, toPayload } = useLancamentoDraft({
     empresaId,
     diarioId: lancamento?.diarioId ?? '',
     dataContabilistica: lancamento?.dataContabilistica
@@ -64,6 +64,38 @@ export function LancamentoContabilEditor({ open, onOpenChange, empresaId, lancam
     dataDocumento: lancamento?.dataDocumento ? new Date(lancamento.dataDocumento).toISOString().slice(0, 10) : '',
     descricao: lancamento?.descricao ?? '',
   });
+
+  // Force re-render when form values change
+  const [, forceUpdate] = useState(0);
+  useEffect(() => {
+    console.log('LancamentoContabilEditor: setting up watch subscription');
+    const unsubscribe = form.watch((values) => {
+      console.log('LancamentoContabilEditor: watch callback fired', values?.linhas?.[0]?.debito);
+      forceUpdate((k) => k + 1);
+    });
+    return () => {
+      console.log('LancamentoContabilEditor: cleaning up watch subscription');
+      unsubscribe();
+    };
+  }, [form]);
+
+  // Watch all form values to compute totals
+  const allValues = form.watch();
+  const linhas = allValues?.linhas ?? [];
+  const totais = useMemo(() => {
+    let debitoEscalado = 0;
+    let creditoEscalado = 0;
+    for (const l of linhas ?? []) {
+      debitoEscalado += Number(l.debito || '0') * 10000;
+      creditoEscalado += Number(l.credito || '0') * 10000;
+    }
+    return {
+      debito: debitoEscalado / 10000,
+      credito: creditoEscalado / 10000,
+      diferenca: (debitoEscalado - creditoEscalado) / 10000,
+      equilibrado: debitoEscalado > 0 && debitoEscalado === creditoEscalado,
+    };
+  }, [linhas]);
 
   const { register, setValue, watch, reset, handleSubmit, formState } = form;
   const diarioId = watch('diarioId');
