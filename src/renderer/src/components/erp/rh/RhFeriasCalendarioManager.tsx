@@ -41,6 +41,7 @@ const MARCACAO_ESTADO_LABEL: Record<string, string> = {
   PLANEADA: 'Planeada',
   APROVADA: 'Aprovada',
   GOZADA: 'Gozada',
+  REJEITADA: 'Rejeitada',
   CANCELADA: 'Cancelada',
 };
 
@@ -48,6 +49,7 @@ const MARCACAO_ESTADO_BADGE: Record<string, string> = {
   PLANEADA: 'bg-blue-100 text-blue-800',
   APROVADA: 'bg-green-100 text-green-800',
   GOZADA: 'bg-purple-100 text-purple-800',
+  REJEITADA: 'bg-red-100 text-red-800',
   CANCELADA: 'bg-gray-100 text-gray-800',
 };
 
@@ -57,7 +59,7 @@ const criarMarcacaoFeriasSchema = z.object({
   dataInicio: z.string().min(1, 'Data início obrigatória.'),
   dataFim: z.string().min(1, 'Data fim obrigatória.'),
   dias: z.coerce.number().min(0.01, 'Dias deve ser maior que zero.'),
-  estado: z.enum(['PLANEADA', 'APROVADA', 'GOZADA', 'CANCELADA']).default('PLANEADA'),
+  estado: z.enum(['PLANEADA', 'APROVADA', 'GOZADA', 'REJEITADA', 'CANCELADA']).default('PLANEADA'),
   observacao: z.string().max(500).optional(),
 }).refine((d) => new Date(d.dataFim) >= new Date(d.dataInicio), {
   message: 'Data fim deve ser posterior ou igual à data início.',

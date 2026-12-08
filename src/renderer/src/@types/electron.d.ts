@@ -2166,6 +2166,7 @@ export interface VerificacaoIntegridadeDto {
   integro: boolean;
 }
 
+/** Documento para impressão (faturas, guias, recibos, proformas). */
 export interface DocumentoPrintDto {
   tipoDocumento: TipoSerieDocumento;
   tituloDocumento: string;
@@ -2249,6 +2250,9 @@ export interface DocumentoPrintDto {
     swift?: string | null;
   }>;
 }
+
+import type { RhDocumentoPrintDto } from '../../shared/rh/documentos-print.types';
+export type { RhDocumentoPrintDto } from '../../shared/rh/documentos-print.types';
 
 /** Módulos do RBAC (espelho de `MODULOS_RBAC` no Main). */
 export type ModuloRbac =
@@ -3517,7 +3521,7 @@ export interface RhMarcacaoFeriasDto {
   dataInicio: string | Date;
   dataFim: string | Date;
   dias: number;
-  estado: 'PLANEADA' | 'APROVADA' | 'GOZADA' | 'CANCELADA';
+  estado: 'PLANEADA' | 'APROVADA' | 'GOZADA' | 'REJEITADA' | 'CANCELADA';
   aprovadoPorId: string | null;
   subsidioProcessamentoId: string | null;
   observacao: string | null;
@@ -3540,7 +3544,7 @@ export interface RhMarcacoesFeriasListarInput {
   empresaId?: string;
   funcionarioId?: string;
   ano?: number;
-  estado?: 'PLANEADA' | 'APROVADA' | 'GOZADA' | 'CANCELADA';
+  estado?: 'PLANEADA' | 'APROVADA' | 'GOZADA' | 'REJEITADA' | 'CANCELADA';
   skip?: number;
   take?: number;
 }
@@ -3560,7 +3564,7 @@ export interface RhMarcacaoFeriasCriarInput {
   dataInicio: string | Date;
   dataFim: string | Date;
   dias: number;
-  estado?: 'PLANEADA' | 'APROVADA' | 'GOZADA' | 'CANCELADA';
+  estado?: 'PLANEADA' | 'APROVADA' | 'GOZADA' | 'REJEITADA' | 'CANCELADA';
   observacao?: string | null;
 }
 
@@ -3571,7 +3575,7 @@ export interface RhMarcacaoFeriasAtualizarInput {
   dataInicio?: string | Date;
   dataFim?: string | Date;
   dias?: number;
-  estado?: 'PLANEADA' | 'APROVADA' | 'GOZADA' | 'CANCELADA';
+  estado?: 'PLANEADA' | 'APROVADA' | 'GOZADA' | 'REJEITADA' | 'CANCELADA';
   aprovadoPorId?: string | null;
   subsidioProcessamentoId?: string | null;
   observacao?: string | null;
@@ -4911,6 +4915,7 @@ export interface ErpApi {
         input: RhProcessamentoHistoricoInput
       ) => Promise<IpcResponse<RhProcessamentoHistoricoPaginaDto>>;
       obter: (input: { id: string }) => Promise<IpcResponse<RhProcessamentoDetalheDto>>;
+      getDocumentoImprimivel: (id: string) => Promise<IpcResponse<RhDocumentoPrintDto>>;
       onProgresso: (callback: (progresso: ProgressoLoteDto) => void) => () => void;
     };
     // Recibos de processamento (RH-502/503)
@@ -4921,6 +4926,8 @@ export interface ErpApi {
       obter: (id: string) => Promise<IpcResponse<RhReciboResumoDto>>;
       gerarPdf: (input: RhRecibosGerarPdfInput) => Promise<IpcResponse<string[]>>;
       registarImpressao: (id: string) => Promise<IpcResponse<void>>;
+      getDocumentoImprimivel: (id: string) => Promise<IpcResponse<RhDocumentoPrintDto>>;
+      getDocumentosLote: (input: RhRecibosGerarPdfInput) => Promise<IpcResponse<RhDocumentoPrintDto[]>>;
     };
     // Pagamentos (RH-504)
     pagamentos: {
@@ -4931,12 +4938,14 @@ export interface ErpApi {
         criar: (input: RhOrdemPagamentoCriarInput) => Promise<IpcResponse<OrdemPagamentoResumoDto>>;
         obter: (id: string) => Promise<IpcResponse<OrdemPagamentoDetalheDto>>;
         gerarFicheiro: (id: string) => Promise<IpcResponse<string>>;
+        getDocumentoImprimivel: (id: string) => Promise<IpcResponse<RhDocumentoPrintDto>>;
       };
       listar: (
         input?: RhPagamentosListarInput
       ) => Promise<IpcResponse<{ total: number; items: PagamentoResumoDto[] }>>;
       confirmar: (input: RhPagamentoConfirmarInput) => Promise<IpcResponse<void>>;
       estornar: (input: RhPagamentoEstornarInput) => Promise<IpcResponse<void>>;
+      getDocumentoImprimivel: (id: string) => Promise<IpcResponse<RhDocumentoPrintDto>>;
     };
     // Ausências (RH-601)
     ausencias: {
@@ -4970,6 +4979,7 @@ export interface ErpApi {
         atualizar: (dados: RhMarcacaoFeriasAtualizarInput) => Promise<IpcResponse<RhMarcacaoFeriasDto>>;
         aprovar: (dados: RhMarcacaoFeriasAprovarInput) => Promise<IpcResponse<RhMarcacaoFeriasDto>>;
         inativar: (id: string) => Promise<IpcResponse<RhMarcacaoFeriasDto>>;
+        getDocumentoImprimivel: (id: string) => Promise<IpcResponse<RhDocumentoPrintDto>>;
       };
     };
     // Afetações (RH-605)

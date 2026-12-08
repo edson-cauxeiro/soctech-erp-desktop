@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import {
   Edit,
   Plus,
@@ -85,7 +85,7 @@ const criarMarcacaoFeriasSchema = z.object({
     .number()
     .int('Os dias devem ser um número inteiro.')
     .positive('Os dias devem ser maiores que zero.'),
-  estado: z.enum(['PLANEADA', 'APROVADA', 'GOZADA', 'CANCELADA']),
+  estado: z.enum(['PLANEADA', 'APROVADA', 'GOZADA', 'REJEITADA', 'CANCELADA']),
   observacao: z.string().max(500).optional(),
 }).refine((d) => new Date(d.dataFim) >= new Date(d.dataInicio), {
   message: 'Data fim deve ser posterior ou igual à data início.',
@@ -228,8 +228,11 @@ export function RhFeriasManager() {
     setCarregandoDoc(true);
     try {
       const resp = await rhApi.ferias.marcacoes.getDocumentoImprimivel(m.id);
-      if (resp.success && resp.data) setPreviewDoc(resp.data);
-      else toast.error('Erro ao carregar comprovativo', { description: resp.error?.message });
+      if (resp.success && resp.data) {
+        setPreviewDoc(resp.data);
+      } else if (!resp.success) {
+        toast.error('Erro ao carregar comprovativo', { description: resp.error?.message });
+      }
     } catch {
       toast.error('Erro inesperado ao carregar comprovativo.');
     } finally {
@@ -315,6 +318,8 @@ export function RhFeriasManager() {
               <SelectItem value="PLANEADA">Planeada</SelectItem>
               <SelectItem value="APROVADA">Aprovada</SelectItem>
               <SelectItem value="GOZADA">Gozada</SelectItem>
+              <SelectItem value="REJEITADA">Rejeitada</SelectItem>
+              <SelectItem value="CANCELADA">Cancelada</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -512,6 +517,7 @@ export function RhFeriasManager() {
                           step="1"
                           min="1"
                           inputMode="numeric"
+                          {...field}
                           onChange={(e) => {
                             // Só permite dígitos (inteiros positivos)
                             const value = e.target.value.replace(/[^0-9]/g, '');
@@ -524,7 +530,6 @@ export function RhFeriasManager() {
                               field.onBlur();
                             }
                           }}
-                          {...field}
                         />
                       </FormControl>
                       <FormMessage />
@@ -544,6 +549,8 @@ export function RhFeriasManager() {
                             <SelectItem value="PLANEADA">Planeada</SelectItem>
                             <SelectItem value="APROVADA">Aprovada</SelectItem>
                             <SelectItem value="GOZADA">Gozada</SelectItem>
+                            <SelectItem value="REJEITADA">Rejeitada</SelectItem>
+                            <SelectItem value="CANCELADA">Cancelada</SelectItem>
                           </SelectContent>
                         </Select>
                       </FormControl>
