@@ -104,16 +104,42 @@ export function SearchSelect({
     };
   }, [isOpen, portal]);
 
-  // Rola o item destacado para a visualização
+  // Rola o item destacado para a visualização.
+  //
+  // Não usar `scrollIntoView`: dentro de um `Dialog` do Radix ele tenta rolar
+  // também os ancestrais, e o `react-remove-scroll` que o Dialog instala
+  // cancela o movimento. Ajustar `scrollTop` da própria lista é previsível.
   useEffect(() => {
-    if (highlightedIndex >= 0 && listRef.current) {
-      const items = listRef.current.querySelectorAll("[data-option-index]");
-      const target = items[highlightedIndex] as HTMLElement;
-      if (target) {
-        target.scrollIntoView({ block: "nearest" });
-      }
+    if (highlightedIndex < 0 || !listRef.current) return;
+    const lista = listRef.current;
+    const items = lista.querySelectorAll("[data-option-index]");
+    const target = items[highlightedIndex] as HTMLElement | undefined;
+    if (!target) return;
+    const listaRect = lista.getBoundingClientRect();
+    const alvoRect = target.getBoundingClientRect();
+    if (alvoRect.top < listaRect.top) {
+      lista.scrollTop -= listaRect.top - alvoRect.top;
+    } else if (alvoRect.bottom > listaRect.bottom) {
+      lista.scrollTop += alvoRect.bottom - listaRect.bottom;
     }
   }, [highlightedIndex]);
+
+  // O `react-remove-scroll`, usado pelo Radix Dialog, instala no `document` um
+  // listener de `wheel`/`touchmove` que faz `preventDefault` a tudo o que não
+  // esteja dentro do conteúdo modal. A lista vive num portal fora do diálogo,
+  // por isso o rato/teclado não a conseguiam rolar. Parar a propagação no
+  // próprio dropdown impede o evento de chegar ao `document`.
+  useEffect(() => {
+    const lista = listRef.current;
+    if (!isOpen || !lista) return;
+    const parar = (event: Event) => event.stopPropagation();
+    lista.addEventListener("wheel", parar, { passive: false });
+    lista.addEventListener("touchmove", parar, { passive: false });
+    return () => {
+      lista.removeEventListener("wheel", parar);
+      lista.removeEventListener("touchmove", parar);
+    };
+  }, [isOpen]);
 
   const updateDropdownPosition = useCallback(() => {
     if (!portal || !containerRef.current) return;
@@ -221,6 +247,9 @@ export function SearchSelect({
     <div ref={containerRef} className={`relative w-full ${className}`}>
       {/* Campo de Input com Busca Direta */}
       <div
+        role="combobox"
+        aria-expanded={isOpen}
+        aria-haspopup="listbox"
         onClick={handleOpen}
         className={`relative flex items-center w-full h-9 rounded-md border bg-background text-sm transition-colors cursor-text ${
           hasError
@@ -311,6 +340,8 @@ export function SearchSelect({
 
                 return (
                   <div
+                    role="option"
+                    aria-selected={isSelected}
                     key={opt.value}
                     data-option-index={idx}
                     onClick={() => handleSelect(opt.value)}

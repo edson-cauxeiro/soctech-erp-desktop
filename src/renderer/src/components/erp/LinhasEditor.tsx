@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { UseFormReturn } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
@@ -36,8 +37,70 @@ function parseValor(valor: string): string {
   return num.toString();
 }
 
+interface CampoValorProps {
+  valor: string | undefined;
+  disabled?: boolean;
+  onValorChange: (valor: string) => void;
+  onValorBlur: () => void;
+}
+
+/**
+ * Campo monetário com estado de texto próprio.
+ *
+ * O valor do formulário é sempre um número em notação interna (`1234.56`). O
+ * que o utilizador vê enquanto escreve é livre — não há formatação a cada
+ * tecla, por isso consegue apagar, seleccionar e voltar a escrever. A
+ * formatação (`1 234,56`) só é aplicada ao sair do campo.
+ */
+function CampoValor({ valor, disabled, onValorChange, onValorBlur }: CampoValorProps) {
+  const [texto, setTexto] = useState(() => formatarMoeda(valor));
+  const focado = useRef(false);
+
+  // Sincroniza o texto quando o valor muda por fora (carregar um lançamento,
+  // reset do formulário). Com o campo em foco, o texto é do utilizador.
+  useEffect(() => {
+    if (!focado.current) setTexto(formatarMoeda(valor));
+  }, [valor]);
+
+  return (
+    <input
+      className={`${inputCls} text-right font-mono tabular-nums`}
+      inputMode="decimal"
+      disabled={disabled}
+      value={texto}
+      onChange={(e) => {
+        setTexto(e.target.value);
+        // Guarda o valor normalizado, sem validar a cada tecla: o erro
+        // reapareceria a meio da escrita de um número válido.
+        onValorChange(parseValor(e.target.value));
+      }}
+      onFocus={(e) => {
+        focado.current = true;
+        // Com o campo a zero (mostra `0,00`) o cursor cai no meio do texto e
+        // escrever inseria dígitos no meio do zero («500» tornava-se
+        // «5000,00»). Limpar o zero ao entrar no campo faz com que a escrita
+        // substitua o valor. Se já houver um valor real, selecciona-o todo
+        // para ser substituído pela primeira tecla (comportamento de campo
+        // monetário de folha de cálculo).
+        if (parseValor(texto) === '0') {
+          setTexto('');
+        } else {
+          e.currentTarget.select();
+        }
+      }}
+      onBlur={() => {
+        focado.current = false;
+        const normalizado = parseValor(texto);
+        setTexto(formatarMoeda(normalizado));
+        onValorChange(normalizado);
+        onValorBlur();
+      }}
+    />
+  );
+}
+
 export function LinhasEditor({ form, fields, append, remove, contas, disabled }: LinhasEditorProps) {
-  const { register, setValue, watch, formState } = form;
+  const { register, setValue, clearErrors, trigger, watch, formState } = form;
   const linhas = watch('linhas');
 
   const opcoesConta = contas
@@ -114,55 +177,31 @@ export function LinhasEditor({ form, fields, append, remove, contas, disabled }:
                     />
                   </td>
                   <td className="px-3 py-2">
-                    <input
-                      className={`${inputCls} text-right font-mono tabular-nums`}
-                      inputMode="decimal"
+                    <CampoValor
+                      valor={linhas?.[index]?.debito}
                       disabled={disabled}
-                      value={formatarMoeda(linhas?.[index]?.debito)}
-                      onChange={(e) => {
-                        const raw = e.target.value;
-                        const parsed = parseValor(raw);
-                        setValue(`linhas.${index}.debito`, parsed, {
-                          shouldDirty: true,
-                          shouldValidate: true,
-                        });
+                      onValorChange={(valor) => {
+                        setValue(`linhas.${index}.debito`, valor, { shouldDirty: true });
+                        // Um valor novo invalida o erro anterior; a validação
+                        // volta a correr quando o campo perde o foco.
+                        clearErrors([`linhas.${index}.debito`, `linhas.${index}.credito`]);
                       }}
-                      onFocus={() => {
-                        const current = linhas?.[index]?.debito;
-                        // Only clear if value is exactly '0' or '0,00' (formatted zero)
-                        if (current === '0' || current === '0,00') {
-                          setValue(`linhas.${index}.debito`, '');
-                        }
-                      }}
-                      onBlur={(e) => {
-                        if (e.target.value.trim() === '') setValue(`linhas.${index}.debito`, '0', { shouldValidate: true });
+                      onValorBlur={() => {
+                        void trigger([`linhas.${index}.debito`, `linhas.${index}.credito`]);
                       }}
                     />
                     {erros.debito?.message && <p className="text-xs text-destructive mt-1 text-left">{erros.debito.message}</p>}
                   </td>
                   <td className="px-3 py-2">
-                    <input
-                      className={`${inputCls} text-right font-mono tabular-nums`}
-                      inputMode="decimal"
+                    <CampoValor
+                      valor={linhas?.[index]?.credito}
                       disabled={disabled}
-                      value={formatarMoeda(linhas?.[index]?.credito)}
-                      onChange={(e) => {
-                        const raw = e.target.value;
-                        const parsed = parseValor(raw);
-                        setValue(`linhas.${index}.credito`, parsed, {
-                          shouldDirty: true,
-                          shouldValidate: true,
-                        });
+                      onValorChange={(valor) => {
+                        setValue(`linhas.${index}.credito`, valor, { shouldDirty: true });
+                        clearErrors([`linhas.${index}.debito`, `linhas.${index}.credito`]);
                       }}
-                      onFocus={() => {
-                        const current = linhas?.[index]?.credito;
-                        // Only clear if value is exactly '0' or '0,00' (formatted zero)
-                        if (current === '0' || current === '0,00') {
-                          setValue(`linhas.${index}.credito`, '');
-                        }
-                      }}
-                      onBlur={(e) => {
-                        if (e.target.value.trim() === '') setValue(`linhas.${index}.credito`, '0', { shouldValidate: true });
+                      onValorBlur={() => {
+                        void trigger([`linhas.${index}.debito`, `linhas.${index}.credito`]);
                       }}
                     />
                     {erros.credito?.message && <p className="text-xs text-destructive mt-1 text-left">{erros.credito.message}</p>}

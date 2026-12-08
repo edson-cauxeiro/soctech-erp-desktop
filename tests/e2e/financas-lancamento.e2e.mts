@@ -43,7 +43,7 @@ test("novo lançamento abre vazio e permite escolher conta em linha adicionada",
     timeout: TIMEOUT,
   });
 
-  await expect(janela.getByText("Adicione pelo menos duas linhas.")).toBeVisible();
+  await expect(janela.getByText("Adicione pelo menos uma linha.")).toBeVisible();
   await expect(janela.getByRole("button", { name: "Guardar rascunho" })).toBeDisabled();
 
   const adicionar = janela.getByRole("button", { name: "Adicionar linha" });
@@ -60,6 +60,54 @@ test("novo lançamento abre vazio e permite escolher conta em linha adicionada",
 
   expect(textoConta.length).toBeGreaterThan(0);
   await expect(campoConta).toHaveValue(textoConta);
+
+  await janela.getByRole("button", { name: "Fechar" }).click();
+});
+
+test("débito/crédito permitem apagar e escrever sem multiplicar zeros", async () => {
+  await janela.getByTestId("ribbon-tab-contabilistico").click();
+  await janela.getByRole("button", { name: "Novo", exact: true }).click();
+  const dialog = janela.getByRole("dialog");
+  await expect(dialog.getByText("Novo lançamento contabilístico")).toBeVisible({
+    timeout: TIMEOUT,
+  });
+
+  const adicionar = dialog.getByRole("button", { name: "Adicionar linha" });
+  await adicionar.click();
+  await adicionar.click();
+
+  const primeira = dialog.locator("tbody tr").nth(0);
+  const segunda = dialog.locator("tbody tr").nth(1);
+  // input 0 = conta, 1 = descrição, 2 = débito, 3 = crédito
+  const debito = primeira.locator("input").nth(2);
+  const credito = segunda.locator("input").nth(3);
+
+  // O campo a zero mostra `0,00`; escrever não deve inserir no meio do zero
+  // («500» tem de ficar «500», não «5000,00»).
+  await debito.click();
+  await debito.pressSequentially("500");
+  await debito.press("Tab");
+  await expect(debito).toHaveValue("500,00");
+
+  await credito.click();
+  await credito.pressSequentially("500");
+  await credito.press("Tab");
+  await expect(credito).toHaveValue("500,00");
+
+  // Apagar tudo e reescrever no mesmo campo continua a funcionar.
+  await debito.click();
+  await debito.press("Control+a");
+  await debito.press("Backspace");
+  await expect(debito).toHaveValue("");
+  await debito.pressSequentially("250");
+  await credito.click();
+  await expect(debito).toHaveValue("250,00");
+
+  // Valores válidos não devem deixar alertas por baixo dos campos.
+  await expect(
+    dialog.getByText(/Débito e crédito são mutuamente exclusivos/i)
+  ).toHaveCount(0);
+  await expect(dialog.getByText(/Informe débito ou crédito/i)).toHaveCount(0);
 
   await janela.getByRole("button", { name: "Fechar" }).click();
 });
