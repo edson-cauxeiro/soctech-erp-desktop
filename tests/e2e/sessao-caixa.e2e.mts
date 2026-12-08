@@ -31,6 +31,22 @@ async function abrirPaginaCaixa(): Promise<void> {
   await expect(janela.getByRole("link", { name: /inicio|início/i }).first()).toBeVisible({ timeout: TIMEOUT });
   await janela.getByRole("link", { name: /comercial/i }).first().click();
   await janela.getByRole("button", { name: /abertura de caixa/i }).click();
+  await aguardarHistorico();
+}
+
+/**
+ * O histórico começa com uma linha de carregamento. Sem esperar por ela, o
+ * clique na "primeira linha" podia apanhar o spinner (sem `onClick`) e o
+ * apuramento nunca era pedido.
+ */
+async function aguardarHistorico(): Promise<void> {
+  await expect(
+    janela.getByRole("heading", { name: /hist[oó]rico de sessões/i })
+  ).toBeVisible({ timeout: TIMEOUT });
+  await expect(janela.locator("table tbody .animate-spin")).toHaveCount(0, {
+    timeout: TIMEOUT,
+  });
+  await expect(janela.locator("table tbody tr").first()).toBeVisible({ timeout: TIMEOUT });
 }
 
 let app: ElectronApplication;
@@ -40,6 +56,14 @@ test.beforeAll(async () => {
   app = await electron.launch({ args: [MAIN_BUILD] });
   janela = await app.firstWindow();
   await janela.waitForLoadState("domcontentloaded");
+  // Cada entrada mostra um toast de boas-vindas que fica alguns segundos.
+  // Os testes correm em ~1s, por isso o toast do teste anterior ainda pode
+  // tapar o botão de perfil no `beforeEach`. Toasts são notificações: não
+  // devem capturar cliques.
+  await janela.addStyleTag({
+    content:
+      "[data-sonner-toaster], [data-sonner-toast] { pointer-events: none !important; }",
+  });
 });
 
 test.afterAll(async () => {
@@ -84,6 +108,19 @@ test("a página de sessões de caixa abre em Comercial", async () => {
   const linhas = await corpoHistorico.locator("tr").count();
   const vazio = await janela.getByText(/ainda não há sessões registadas/i).isVisible().catch(() => false);
   expect(linhas > 0 || vazio).toBe(true);
+
+  // Mostrar/ocultar os painéis das caixas.
+  const alternar = janela.getByTestId("alternar-caixas");
+  await expect(alternar).toBeVisible();
+  await alternar.click();
+  await expect(
+    janela.getByRole("heading", { name: /abrir sessão de caixa/i })
+  ).toHaveCount(0);
+  await expect(janela.getByRole("heading", { name: /hist[oó]rico de sessões/i })).toBeVisible();
+  await alternar.click();
+  await expect(
+    janela.getByRole("heading", { name: /abrir sessão de caixa/i })
+  ).toBeVisible();
 });
 
 test("a tab Contas não volta a mostrar as sessões de caixa", async () => {
@@ -93,13 +130,15 @@ test("a tab Contas não volta a mostrar as sessões de caixa", async () => {
   await expect(janela.getByRole("link", { name: /inicio|início/i }).first()).toBeVisible({ timeout: TIMEOUT });
 
   await janela.getByRole("link", { name: "Finanças", exact: true }).click();
-  await janela.getByRole("button", { name: /^contas$/i }).click();
+  await janela.getByRole("button", { name: "Contas Bancárias", exact: true }).click();
 
   // A lista de contas existe — a tabela é a âncora, não um heading: este
   // ecrã não tem cabeçalho próprio. O painel de sessões de caixa vive só na
   // tab "Abertura de Caixa". Tinha duas cópias, e a mesma correcção de bug ia
   // ter de ser aplicada às duas.
-  await expect(janela.getByRole("button", { name: "Contas", exact: true })).toBeVisible();
+  await expect(
+    janela.getByRole("button", { name: "Contas Bancárias", exact: true })
+  ).toBeVisible();
   await expect(janela.getByRole("table")).toBeVisible({ timeout: TIMEOUT });
   await expect(janela.getByRole("heading", { name: /sessões de caixa/i })).toHaveCount(0);
 });

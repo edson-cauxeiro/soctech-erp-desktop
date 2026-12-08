@@ -6,6 +6,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Eye,
+  EyeOff,
   Lock,
   Loader2,
   RefreshCw,
@@ -71,6 +73,8 @@ export function SessaoCaixaManager() {
   const [sessoes, setSessoes] = useState<SessaoCaixaDto[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  /** Permite esconder os painéis das caixas e ficar só com o histórico. */
+  const [caixasVisiveis, setCaixasVisiveis] = useState(true);
 
   const [contaParaAbrir, setContaParaAbrir] = useState('');
   const [fundoInicial, setFundoInicial] = useState(0);
@@ -198,6 +202,25 @@ export function SessaoCaixaManager() {
 
   return (
     <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-semibold">Caixas</h2>
+          <p className="text-xs text-muted-foreground">
+            Abra, consulte e feche as sessões de caixa. Pode ocultar os painéis para ver só o histórico.
+          </p>
+        </div>
+        <button
+          type="button"
+          data-testid="alternar-caixas"
+          onClick={() => setCaixasVisiveis((visiveis) => !visiveis)}
+          className="h-8 px-3 inline-flex items-center gap-2 rounded-md border border-border text-xs font-medium hover:bg-muted transition-colors"
+          aria-pressed={!caixasVisiveis}
+        >
+          {caixasVisiveis ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          {caixasVisiveis ? 'Ocultar caixas' : 'Visualizar caixas'}
+        </button>
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-card border border-border rounded-lg p-4 shadow-sm flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center shrink-0">
@@ -228,8 +251,8 @@ export function SessaoCaixaManager() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-        <div className="lg:col-span-2 space-y-4">
+      <div className={`grid grid-cols-1 ${caixasVisiveis ? 'lg:grid-cols-5' : ''} gap-5`}>
+        <div className={`${caixasVisiveis ? 'lg:col-span-2' : 'hidden'} space-y-4`}>
           <div className="bg-card border border-border rounded-lg overflow-hidden shadow-sm">
             <header className="flex items-center gap-2 px-4 h-11 border-b border-border bg-muted/30">
               <Unlock className="w-4 h-4 text-primary" />
@@ -316,7 +339,7 @@ export function SessaoCaixaManager() {
           )}
         </div>
 
-        <div className="lg:col-span-3 space-y-4">
+        <div className={`${caixasVisiveis ? 'lg:col-span-3' : ''} space-y-4`}>
           {sessaoActiva && (
             <div className="bg-card border border-border rounded-lg overflow-hidden shadow-sm">
               <header className="flex items-center justify-between px-4 h-11 border-b border-border bg-muted/30">
