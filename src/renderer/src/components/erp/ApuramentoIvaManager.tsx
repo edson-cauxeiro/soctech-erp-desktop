@@ -317,12 +317,12 @@ export function ApuramentoIvaManager() {
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 px-4 pb-4">
                   <DetalheContas
                     titulo="IVA liquidado (contas de output)"
-                    descricao="Créditos menos débitos nas contas VAT_OUTPUT."
+                    descricao="Créditos menos débitos nas contas de IVA liquidado."
                     linhas={previsao.detalhes.contasOutput}
                   />
                   <DetalheContas
                     titulo="IVA dedutível (contas de input)"
-                    descricao="Débitos menos créditos nas contas VAT_INPUT."
+                    descricao="Débitos menos créditos nas contas de IVA dedutível."
                     linhas={previsao.detalhes.contasInput}
                   />
                 </div>

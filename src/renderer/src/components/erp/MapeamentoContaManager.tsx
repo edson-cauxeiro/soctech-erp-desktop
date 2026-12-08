@@ -29,26 +29,26 @@ import { StatusBadge } from './Primitives';
 
 /** Espelho local de `CHAVES_CONTA` (src/main/constants/contabilidade.constants.ts). */
 const CHAVES_CONTA: { value: string; label: string }[] = [
-  { value: 'VAT_OUTPUT', label: 'VAT_OUTPUT — IVA liquidado' },
-  { value: 'VAT_INPUT', label: 'VAT_INPUT — IVA dedutível' },
-  { value: 'VAT_PAYABLE', label: 'VAT_PAYABLE — IVA a pagar' },
-  { value: 'VAT_RECOVERABLE', label: 'VAT_RECOVERABLE — IVA a receber' },
-  { value: 'CUSTOMER_ACCOUNT', label: 'CUSTOMER_ACCOUNT — Clientes' },
-  { value: 'SUPPLIER_ACCOUNT', label: 'SUPPLIER_ACCOUNT — Fornecedores' },
-  { value: 'SALES_ACCOUNT', label: 'SALES_ACCOUNT — Vendas' },
-  { value: 'PURCHASE_ACCOUNT', label: 'PURCHASE_ACCOUNT — Compras' },
-  { value: 'BANK_ACCOUNT', label: 'BANK_ACCOUNT — Banco' },
-  { value: 'CASH_ACCOUNT', label: 'CASH_ACCOUNT — Caixa' },
-  { value: 'RESULT_OPERATING', label: 'RESULT_OPERATING — Resultado operacional' },
-  { value: 'RESULT_FINANCIAL', label: 'RESULT_FINANCIAL — Resultado financeiro' },
-  { value: 'RESULT_NON_OPERATING', label: 'RESULT_NON_OPERATING — Resultado não corrente' },
-  { value: 'RESULT_TAX', label: 'RESULT_TAX — Imposto sobre o resultado' },
-  { value: 'RESULT_NET', label: 'RESULT_NET — Resultado líquido' },
-  { value: 'RETAINED_EARNINGS', label: 'RETAINED_EARNINGS — Resultados transitados' },
-  { value: 'PAYROLL_EXPENSE', label: 'PAYROLL_EXPENSE — Custo com pessoal' },
-  { value: 'PAYROLL_PAYABLE', label: 'PAYROLL_PAYABLE — Salários a pagar' },
-  { value: 'SOCIAL_SECURITY_PAYABLE', label: 'SOCIAL_SECURITY_PAYABLE — Segurança social' },
-  { value: 'WITHHOLDING_PAYABLE', label: 'WITHHOLDING_PAYABLE — Retenções na fonte' },
+  { value: 'VAT_OUTPUT', label: 'IVA liquidado' },
+  { value: 'VAT_INPUT', label: 'IVA dedutível' },
+  { value: 'VAT_PAYABLE', label: 'IVA a pagar' },
+  { value: 'VAT_RECOVERABLE', label: 'IVA a receber' },
+  { value: 'CUSTOMER_ACCOUNT', label: 'Clientes' },
+  { value: 'SUPPLIER_ACCOUNT', label: 'Fornecedores' },
+  { value: 'SALES_ACCOUNT', label: 'Vendas' },
+  { value: 'PURCHASE_ACCOUNT', label: 'Compras' },
+  { value: 'BANK_ACCOUNT', label: 'Banco' },
+  { value: 'CASH_ACCOUNT', label: 'Caixa' },
+  { value: 'RESULT_OPERATING', label: 'Resultado operacional' },
+  { value: 'RESULT_FINANCIAL', label: 'Resultado financeiro' },
+  { value: 'RESULT_NON_OPERATING', label: 'Resultado não corrente' },
+  { value: 'RESULT_TAX', label: 'Imposto sobre o resultado' },
+  { value: 'RESULT_NET', label: 'Resultado líquido' },
+  { value: 'RETAINED_EARNINGS', label: 'Resultados transitados' },
+  { value: 'PAYROLL_EXPENSE', label: 'Custo com pessoal' },
+  { value: 'PAYROLL_PAYABLE', label: 'Salários a pagar' },
+  { value: 'SOCIAL_SECURITY_PAYABLE', label: 'Segurança social' },
+  { value: 'WITHHOLDING_PAYABLE', label: 'Retenções na fonte' },
 ];
 
 const mapeamentoSchema = z.object({
@@ -280,7 +280,9 @@ export function MapeamentoContaManager() {
                   const conta = mapeamento?.conta;
                   return (
                     <tr key={chave.value} className="border-t border-border hover:bg-muted/30">
-                      <td className="px-4 py-2 font-mono text-xs font-semibold">{chave.value}</td>
+                      <td className="px-4 py-2 text-xs font-semibold" title={chave.value}>
+                        {chave.label}
+                      </td>
                       <td className="px-4 py-2">
                         {conta ? (
                           <span>
@@ -291,7 +293,7 @@ export function MapeamentoContaManager() {
                           </span>
                         ) : (
                           <span className="text-xs text-muted-foreground italic">
-                            Por mapear — {chave.label.split(' — ')[1] ?? chave.value}
+                            Por mapear — {chave.label}
                           </span>
                         )}
                       </td>
