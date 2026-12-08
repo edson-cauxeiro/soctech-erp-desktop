@@ -26,16 +26,19 @@ import {
   FileText,
   Loader2,
   Plus,
+  Printer,
   RefreshCw,
   Search,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { rhApi } from "@/api/rh.api";
+import { DocumentoPreviewDialog } from "@/components/documentos/DocumentoPreviewDialog";
 import type {
   OrdemPagamentoResumoDto,
   OrdemPagamentoDetalheDto,
   PagamentoResumoDto,
+  RhDocumentoPrintDto,
   RhOrdensPagamentoListarInput,
   RhOrdemPagamentoCriarInput,
   RhPagamentosListarInput,
@@ -126,6 +129,8 @@ export function RhPagamentosManager() {
   const [pagamentoEstornar, setPagamentoEstornar] = useState<PagamentoResumoDto | null>(null);
   const [motivoEstornar, setMotivoEstornar] = useState("");
   const [aEstornar, setAEstornar] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState<RhDocumentoPrintDto | null>(null);
+  const [carregandoDoc, setCarregandoDoc] = useState(false);
 
   // Carregar funcionários para filtros
   const carregarFuncionarios = useCallback(async () => {
@@ -198,13 +203,41 @@ export function RhPagamentosManager() {
     } catch { toast.error("Erro inesperado ao carregar detalhe da ordem."); }
   };
 
+  const abrirDocumentoPagamento = async (id: string) => {
+    setCarregandoDoc(true);
+    try {
+      const resp = await rhApi.pagamentos.getDocumentoImprimivel(id);
+      if (!resp.success) {
+        toast.error("Erro ao gerar comprovativo", { description: resp.error.message });
+        return;
+      }
+      setPreviewDoc(resp.data);
+    } catch { toast.error("Erro inesperado ao gerar comprovativo."); }
+    finally { setCarregandoDoc(false); }
+  };
+
+  const abrirDocumentoOrdem = async (id: string) => {
+    setCarregandoDoc(true);
+    try {
+      const resp = await rhApi.pagamentos.ordens.getDocumentoImprimivel(id);
+      if (!resp.success) {
+        toast.error("Erro ao gerar documento da ordem", { description: resp.error.message });
+        return;
+      }
+      setPreviewDoc(resp.data);
+    } catch { toast.error("Erro inesperado ao gerar documento da ordem."); }
+    finally { setCarregandoDoc(false); }
+  };
+
   const gerarFicheiro = async (id: string) => {
     try {
       const resp = await rhApi.pagamentos.ordens.gerarFicheiro(id);
-      if (resp.success) {
-        setFicheiroConteudo(resp.data);
-        setFicheiroAberto(true);
-      } else toast.error("Erro ao gerar ficheiro", { description: resp.error?.message });
+      if (!resp.success) {
+        toast.error("Erro ao gerar ficheiro", { description: resp.error.message });
+        return;
+      }
+      setFicheiroConteudo(resp.data);
+      setFicheiroAberto(true);
     } catch { toast.error("Erro inesperado ao gerar ficheiro."); }
   };
 
@@ -417,6 +450,9 @@ export function RhPagamentosManager() {
                           <Button variant="ghost" size="sm" onClick={() => abrirDetalheOrdem(o.id)} className="gap-1">
                             <Eye className="h-4 w-4" /> Detalhe
                           </Button>
+                          <Button variant="ghost" size="sm" onClick={() => void abrirDocumentoOrdem(o.id)} disabled={carregandoDoc} className="gap-1" title="Visualizar / Imprimir ordem de pagamento">
+                            <Printer className="h-4 w-4" /> Imprimir
+                          </Button>
                           {o.estado === "ABERTA" && o.formaPagamento === "TRANSFERENCIA" && (
                             <Button variant="ghost" size="sm" onClick={() => gerarFicheiro(o.id)} disabled={carregando} className="gap-1">
                               <Download className="h-4 w-4" /> Ficheiro
@@ -566,6 +602,9 @@ export function RhPagamentosManager() {
                           <Button variant="ghost" size="sm" onClick={() => { setDetalhePagamento(p); setDetalhePagamentoAberto(true); }} className="gap-1 ml-1" title="Ver detalhe do pagamento do funcionário">
                             <Eye className="h-4 w-4" /> Ver
                           </Button>
+                          <Button variant="ghost" size="sm" onClick={() => void abrirDocumentoPagamento(p.id)} disabled={carregandoDoc} className="gap-1 ml-1" title="Visualizar / Imprimir comprovativo de pagamento">
+                            <Printer className="h-4 w-4" /> Comprovativo
+                          </Button>
                         </td>
                       </tr>
                     ))}
@@ -643,6 +682,11 @@ export function RhPagamentosManager() {
           )}
           <DialogFooter>
             <Button onClick={() => setDetalheOrdemAberto(false)}>Fechar</Button>
+            {detalheOrdem && (
+              <Button variant="outline" onClick={() => void abrirDocumentoOrdem(detalheOrdem.id)} disabled={carregandoDoc}>
+                <Printer className="mr-2 h-4 w-4" /> Visualizar / Imprimir
+              </Button>
+            )}
             {detalheOrdem?.estado === "ABERTA" && detalheOrdem.formaPagamento === "TRANSFERENCIA" && (
               <Button onClick={() => { gerarFicheiro(detalheOrdem!.id); setDetalheOrdemAberto(false); }} variant="secondary">
                 <Download className="mr-2 h-4 w-4" /> Gerar Ficheiro Transferência
@@ -676,7 +720,12 @@ export function RhPagamentosManager() {
             </div>
           )}
           <DialogFooter>
-            <Button onClick={() => setDetalhePagamentoAberto(false)}>Fechar</Button>
+            <Button variant="outline" onClick={() => setDetalhePagamentoAberto(false)}>Fechar</Button>
+            {detalhePagamento && (
+              <Button onClick={() => void abrirDocumentoPagamento(detalhePagamento.id)} disabled={carregandoDoc}>
+                <Printer className="mr-2 h-4 w-4" /> Imprimir Comprovativo
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -811,6 +860,14 @@ export function RhPagamentosManager() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <DocumentoPreviewDialog
+        open={Boolean(previewDoc)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewDoc(null);
+        }}
+        documentoRh={previewDoc}
+      />
     </div>
   );
 }
