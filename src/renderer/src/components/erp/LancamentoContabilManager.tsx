@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Edit3, Loader2, Plus, RefreshCw, RotateCcw, Search } from 'lucide-react';
+import { CheckCircle2, Edit3, Eye, Loader2, Plus, RefreshCw, RotateCcw, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { contabilidadeApi } from '@/api/contabilidade.api';
 import { useAuth } from '@/hooks/useAuth';
@@ -13,6 +13,14 @@ import { WorkspaceFrame } from './WorkspaceFrame';
 import { Button } from '@/components/ui/button';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { StatusBadge } from './Primitives';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { LancamentoContabilEditor } from './LancamentoContabilEditor';
 
 function formatarData(valor?: string | Date | null): string {
@@ -53,6 +61,8 @@ export function LancamentoContabilManager() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [selecionado, setSelecionado] = useState<LancamentoContabilDto | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [estornarAlvo, setEstornarAlvo] = useState<LancamentoContabilDto | null>(null);
+  const [estornarMotivo, setEstornarMotivo] = useState('');
 
   const carregarReferencias = useCallback(async () => {
     if (!empresaId) return;
@@ -118,10 +128,6 @@ export function LancamentoContabilManager() {
   };
 
   const abrirEditar = async (item: LancamentoContabilDto) => {
-    if (item.estado !== 'rascunho') {
-      toast.info('Apenas lançamentos em rascunho podem ser editados.');
-      return;
-    }
     setSelecionado(item);
     setEditorOpen(true);
   };
@@ -142,21 +148,29 @@ export function LancamentoContabilManager() {
     }
   };
 
-  const estornar = async (item: LancamentoContabilDto) => {
+  const abrirEstornar = (item: LancamentoContabilDto) => {
     if (item.estado !== 'validado') return;
-    const motivo = window.prompt('Motivo/descrição do estorno (opcional):', `Estorno de ${item.descricao}`) ?? undefined;
+    setEstornarAlvo(item);
+    setEstornarMotivo(`Estorno de ${item.descricao}`);
+  };
+
+  const confirmarEstornar = async () => {
+    if (!estornarAlvo) return;
     const data = new Date().toISOString().slice(0, 10);
-    setBusyId(item.id);
+    const id = estornarAlvo.id;
+    const motivo = estornarMotivo.trim() || undefined;
+    setBusyId(id);
     try {
-      const res = await contabilidadeApi.estornarLancamento(item.id, {
+      const res = await contabilidadeApi.estornarLancamento(id, {
         dataContabilistica: data,
-        descricao: motivo || undefined,
+        descricao: motivo,
       });
       if (!res.success) {
         toast.error(res.error.message ?? 'Falha ao estornar lançamento.');
         return;
       }
       toast.success('Lançamento estornado.');
+      setEstornarAlvo(null);
       await carregarLancamentos();
     } finally {
       setBusyId(null);
@@ -229,7 +243,7 @@ export function LancamentoContabilManager() {
             </span>
           </div>
 
-          <div className="flex-1 min-h-0 overflow-auto border border-border rounded-md">
+          <div className="flex-1 min-h-0 overflow-auto border border-border rounded-md p-4">
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
@@ -266,12 +280,12 @@ export function LancamentoContabilManager() {
                         <td className="px-3 py-2 text-right font-mono tabular-nums">{formatarValor(item.totalCredito)}</td>
                         <td className="px-3 py-2"><StatusBadge tone={ESTADO_TONE[item.estado] ?? 'neutral'}>{item.estado}</StatusBadge></td>
                         <td className="px-3 py-2">
-                          <div className="flex justify-end gap-1">
+                          <div className="flex justify-end gap-1.5">
                             <Button
                               type="button"
-                              variant="ghost"
+                              variant="outline"
                               size="icon"
-                              title={item.estado !== 'rascunho' ? 'Apenas lançamentos em rascunho podem ser editados' : 'Editar'}
+                              title={item.estado !== 'rascunho' ? 'Apenas lançamentos em rascunho podem ser editados' : 'Editar lançamento'}
                               onClick={() => abrirEditar(item)}
                               disabled={item.estado !== 'rascunho' || aTrabalhar}
                             >
@@ -279,9 +293,19 @@ export function LancamentoContabilManager() {
                             </Button>
                             <Button
                               type="button"
-                              variant="ghost"
+                              variant="outline"
                               size="icon"
-                              title={item.estado !== 'rascunho' ? 'Apenas lançamentos em rascunho podem ser validados' : 'Validar'}
+                              title="Ver detalhes do lançamento"
+                              onClick={() => abrirEditar(item)}
+                              disabled={aTrabalhar}
+                            >
+                              <Eye className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              title={item.estado !== 'rascunho' ? 'Apenas lançamentos em rascunho podem ser validados' : 'Validar lançamento'}
                               onClick={() => validar(item)}
                               disabled={item.estado !== 'rascunho' || aTrabalhar}
                             >
@@ -289,10 +313,10 @@ export function LancamentoContabilManager() {
                             </Button>
                             <Button
                               type="button"
-                              variant="ghost"
+                              variant="outline"
                               size="icon"
-                              title={item.estado !== 'validado' ? 'Apenas lançamentos validados podem ser estornados' : 'Estornar'}
-                              onClick={() => estornar(item)}
+                              title={item.estado !== 'validado' ? 'Apenas lançamentos validados podem ser estornados' : 'Estornar lançamento'}
+                              onClick={() => abrirEstornar(item)}
                               disabled={item.estado !== 'validado' || aTrabalhar}
                             >
                               <RotateCcw className="w-4 h-4" />
@@ -318,6 +342,39 @@ export function LancamentoContabilManager() {
           onSaved={() => void carregarLancamentos()}
         />
       )}
+
+      <Dialog open={Boolean(estornarAlvo)} onOpenChange={(v) => { if (!v) setEstornarAlvo(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Estornar lançamento</DialogTitle>
+            <DialogDescription>
+              Cria um lançamento inverso na data de hoje e marca o original como estornado.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-2">
+            <label htmlFor="estornar-lancamento-motivo" className="block text-xs font-medium text-muted-foreground mb-1">
+              Motivo / descrição do estorno (opcional)
+            </label>
+            <textarea
+              id="estornar-lancamento-motivo"
+              autoFocus
+              value={estornarMotivo}
+              onChange={(e) => setEstornarMotivo(e.target.value)}
+              rows={3}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+            />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" size="sm" onClick={() => setEstornarAlvo(null)}>
+              Cancelar
+            </Button>
+            <Button type="button" variant="destructive" size="sm" onClick={() => void confirmarEstornar()} disabled={busyId !== null}>
+              {busyId !== null && <Loader2 className="w-4 h-4 animate-spin" />}
+              Estornar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
