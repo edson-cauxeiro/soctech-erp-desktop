@@ -12,17 +12,18 @@ function paraEscalado(valor: string | null | undefined): number {
   return Number.isFinite(numero) ? Math.round(numero * ESCALA) : 0;
 }
 
-const valorMonetario = z
+/** Valor monetário opcional (válido se preenchido). O `superRefine` garante que pelo menos um de débito/crédito seja informado. */
+const valorMonetarioOpcional = z
   .string()
   .trim()
-  .min(1, 'Obrigatório')
-  .refine((v) => valorRe.test(v), 'Use dígitos não negativos, até 4 casas decimais');
+  .optional()
+  .refine((v) => !v || v === '' || valorRe.test(v), 'Use dígitos não negativos, até 4 casas decimais');
 
 const linhaSchema = z
   .object({
     contaId: z.string().trim().min(1, 'Conta obrigatória'),
-    debito: valorMonetario,
-    credito: valorMonetario,
+    debito: valorMonetarioOpcional,
+    credito: valorMonetarioOpcional,
     descricao: z.string().optional().nullable(),
     centroCustoId: z.string().optional().nullable(),
     entidadeTipo: z.enum(['cliente', 'fornecedor', 'funcionario', 'outro']).optional().nullable(),

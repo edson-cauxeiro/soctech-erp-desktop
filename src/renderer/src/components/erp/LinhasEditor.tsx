@@ -31,8 +31,13 @@ function formatarMoeda(valor: string | number | undefined): string {
   return num > 0 ? formatCurrencyInput(num, 'AOA') : '0,00';
 }
 
+/**
+ * Normaliza o texto do utilizador para o valor do formulário.
+ * - Texto vazio → '' (string vazia, aceite pelo schema opcional)
+ * - Texto com dígitos → número normalizado em string ('1234.56')
+ */
 function parseValor(valor: string): string {
-  if (!valor || valor.trim() === '') return '0';
+  if (!valor || valor.trim() === '') return '';
   const num = parseCurrencyInput(valor);
   return num.toString();
 }
@@ -82,7 +87,7 @@ function CampoValor({ valor, disabled, onValorChange, onValorBlur }: CampoValorP
         // substitua o valor. Se já houver um valor real, selecciona-o todo
         // para ser substituído pela primeira tecla (comportamento de campo
         // monetário de folha de cálculo).
-        if (parseValor(texto) === '0') {
+        if (parseValor(texto) === '') {
           setTexto('');
         } else {
           e.currentTarget.select();
