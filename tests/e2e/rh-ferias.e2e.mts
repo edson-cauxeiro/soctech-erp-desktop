@@ -40,7 +40,8 @@ function iso(dia: Date): string {
   return `${dia.getFullYear()}-${mes}-${diaMes}`;
 }
 
-const INICIO = proximoDiaUtil(Date.now() + 100 * DIA_MS);
+// Use a date far in the future to avoid overlapping with existing test data
+const INICIO = proximoDiaUtil(Date.now() + 5000 * DIA_MS);
 const FIM = new Date(INICIO);
 FIM.setDate(FIM.getDate() + 4);
 const ANO = String(INICIO.getFullYear());
@@ -84,6 +85,8 @@ test.describe("RH-805: fluxo de marcações de férias", () => {
       .filter({ hasText: NOME_FUNCIONARIO })
       .first();
     await expect(opcaoFuncionario).toBeVisible({ timeout: TIMEOUT });
+    const rotuloFuncionario = ((await opcaoFuncionario.textContent()) ?? "").trim();
+    expect(rotuloFuncionario).not.toBe("");
     await opcaoFuncionario.click();
 
     await campoInput(dialogo, "Ano").fill(ANO);
@@ -95,9 +98,14 @@ test.describe("RH-805: fluxo de marcações de férias", () => {
     await dialogo.getByRole("button", { name: "Criar", exact: true }).click();
     await expect(janela.getByText(/Marcação criada/)).toBeVisible({ timeout: TIMEOUT });
     await expect(dialogo).toBeHidden({ timeout: TIMEOUT });
+    // Wait for table to reload after creation
+    await expect(janela.locator("table tbody .animate-spin")).toBeHidden({ timeout: TIMEOUT });
 
-    // Filtrar pelo ano da marcação e localizar a linha pelo marcador.
-    await janela.locator("#marc-ano").fill(ANO);
+    // Filtrar pelo funcionário criado neste teste
+    await janela.locator("#marc-funcionario").click();
+    await janela.getByRole("option", { name: rotuloFuncionario, exact: true }).click();
+    await expect(janela.locator("table tbody .animate-spin")).toBeHidden({ timeout: TIMEOUT });
+
     const linha = janela.locator("table tbody tr", { hasText: MARCADOR });
     await expect(linha.first()).toBeVisible({ timeout: TIMEOUT });
   });
@@ -126,6 +134,9 @@ async function abrirRh(): Promise<void> {
 
 async function abrirSubTab(tabKey: string): Promise<void> {
   await janela.getByTestId(`ribbon-tab-${tabKey}`).click();
+  if (tabKey === "ferias") {
+    await janela.getByRole("tab", { name: "Lista", exact: true }).click();
+  }
 }
 
 /**

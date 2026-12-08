@@ -40,7 +40,7 @@ function iso(dia: Date): string {
   return `${dia.getFullYear()}-${mes}-${diaMes}`;
 }
 
-const INICIO = proximoDiaUtil(Date.now() + 21 * DIA_MS);
+const INICIO = proximoDiaUtil(Date.now() + 5000 * DIA_MS);
 const FIM = new Date(INICIO);
 FIM.setDate(FIM.getDate() + 4);
 const DIAS = "5";
@@ -132,6 +132,9 @@ async function abrirRh(): Promise<void> {
 
 async function abrirSubTab(tabKey: string): Promise<void> {
   await janela.getByTestId(`ribbon-tab-${tabKey}`).click();
+  if (tabKey === "ferias") {
+    await janela.getByRole("tab", { name: "Lista", exact: true }).click();
+  }
 }
 
 /**

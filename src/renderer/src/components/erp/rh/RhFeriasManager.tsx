@@ -42,6 +42,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -55,6 +56,7 @@ const MARCACAO_ESTADO_LABEL: Record<string, string> = {
   PLANEADA: 'Planeada',
   APROVADA: 'Aprovada',
   GOZADA: 'Gozada',
+  REJEITADA: 'Rejeitada',
   CANCELADA: 'Cancelada',
 };
 
@@ -62,16 +64,23 @@ const MARCACAO_ESTADO_BADGE: Record<string, string> = {
   PLANEADA: 'bg-blue-100 text-blue-800',
   APROVADA: 'bg-green-100 text-green-800',
   GOZADA: 'bg-purple-100 text-purple-800',
+  REJEITADA: 'bg-red-100 text-red-800',
   CANCELADA: 'bg-gray-100 text-gray-800',
 };
 
 const criarMarcacaoFeriasSchema = z.object({
-  funcionarioId: z.string().uuid('Funcionário inválido.'),
+  // IDs do Prisma são CUIDs (ex: cmumvg23m0002uwtqr60z040s), não UUIDs standard.
+  // Validamos apenas que não está vazio; o backend confirma a existência.
+  funcionarioId: z.string().min(1, 'Funcionário inválido.'),
   ano: z.coerce.number().int().min(2000).max(2100),
   dataInicio: z.string().min(1, 'Data início obrigatória.'),
   dataFim: z.string().min(1, 'Data fim obrigatória.'),
-  dias: z.coerce.number().min(0.01, 'Dias deve ser maior que zero.'),
-  estado: z.enum(['PLANEADA', 'APROVADA', 'GOZADA', 'CANCELADA']).default('PLANEADA'),
+  // Férias contam-se em dias inteiros: sem casas decimais nem valores negativos.
+  dias: z.coerce
+    .number()
+    .int('Os dias devem ser um número inteiro.')
+    .positive('Os dias devem ser maiores que zero.'),
+  estado: z.enum(['PLANEADA', 'APROVADA', 'GOZADA', 'CANCELADA']),
   observacao: z.string().max(500).optional(),
 }).refine((d) => new Date(d.dataFim) >= new Date(d.dataInicio), {
   message: 'Data fim deve ser posterior ou igual à data início.',
@@ -113,6 +122,7 @@ export function RhFeriasManager() {
   const [aSubmeterMarcacao, setASubmeterMarcacao] = useState(false);
 
   const formMarcacao = useForm<MarcacaoFeriasFormData>({
+    resolver: zodResolver(criarMarcacaoFeriasSchema),
     defaultValues: defaultMarcacaoFeriasValues,
   });
 
@@ -277,7 +287,6 @@ export function RhFeriasManager() {
               <SelectItem value="PLANEADA">Planeada</SelectItem>
               <SelectItem value="APROVADA">Aprovada</SelectItem>
               <SelectItem value="GOZADA">Gozada</SelectItem>
-              <SelectItem value="CANCELADA">Cancelada</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -339,7 +348,7 @@ export function RhFeriasManager() {
                       <TableCell className="text-center">{m.ano}</TableCell>
                       <TableCell>{formatDataBr(m.dataInicio)}</TableCell>
                       <TableCell>{formatDataBr(m.dataFim)}</TableCell>
-                      <TableCell className="text-right font-mono text-sm">{Number(m.dias).toFixed(2)}</TableCell>
+                      <TableCell className="text-right font-mono text-sm">{Number(m.dias).toFixed(0)}</TableCell>
                       <TableCell>
                         <span className={cn('inline-flex items-center px-2 py-1 rounded-full text-xs font-medium', MARCACAO_ESTADO_BADGE[m.estado])}>
                           {MARCACAO_ESTADO_LABEL[m.estado]}
@@ -460,7 +469,7 @@ export function RhFeriasManager() {
                     <FormItem>
                       <FormLabel>Dias *</FormLabel>
                       <FormControl>
-                        <Input type="number" step="0.5" min="0.5" {...field} />
+                        <Input type="number" step="1" min="1" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -479,7 +488,6 @@ export function RhFeriasManager() {
                             <SelectItem value="PLANEADA">Planeada</SelectItem>
                             <SelectItem value="APROVADA">Aprovada</SelectItem>
                             <SelectItem value="GOZADA">Gozada</SelectItem>
-                            <SelectItem value="CANCELADA">Cancelada</SelectItem>
                           </SelectContent>
                         </Select>
                       </FormControl>

@@ -124,7 +124,10 @@ export class RhFeriasService {
       funcionario: { empresaId: empresa },
       ...(filtros.funcionarioId && { funcionarioId: filtros.funcionarioId }),
       ...(filtros.ano && { ano: filtros.ano }),
-      ...(filtros.estado && { estado: filtros.estado }),
+      // Marcações canceladas (o enum Prisma não tem REJEITADA: a rejeição é
+      // gravada como CANCELADA) já não são férias: não entram na lista nem no
+      // total, a menos que o utilizador peça esse estado.
+      ...(filtros.estado ? { estado: filtros.estado } : { estado: { notIn: ['CANCELADA'] } }),
     };
 
     const [total, items] = await Promise.all([
