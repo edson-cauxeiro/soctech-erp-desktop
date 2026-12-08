@@ -238,7 +238,17 @@ export function LancamentoContabilEditor({ open, onOpenChange, empresaId, lancam
   }
 
   const onGuardarRascunho = handleSubmit((values) => guardar(values, false));
-  const onValidar = handleSubmit((values) => guardar(values, true));
+  const onValidar = handleSubmit((values) => {
+    if (fields.length < 2) {
+      toast.error('O lançamento deve ter pelo menos duas linhas para ser validado.');
+      return;
+    }
+    if (!totais.equilibrado) {
+      toast.error('O lançamento está desequilibrado: o total a débito tem de igualar o total a crédito.');
+      return;
+    }
+    return guardar(values, true);
+  });
 
   const inputCls =
     'w-full h-9 px-3 rounded-md border border-input bg-background text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors';
@@ -270,7 +280,7 @@ export function LancamentoContabilEditor({ open, onOpenChange, empresaId, lancam
           {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Guardar rascunho
         </Button>
-        <Button type="button" onClick={onValidar} disabled={botoesBloqueados || !totais.equilibrado}>
+        <Button type="button" onClick={onValidar} disabled={botoesBloqueados || !totais.equilibrado || fields.length < 2}>
           {isValidating ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
           Validar
         </Button>

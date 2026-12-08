@@ -106,6 +106,7 @@ export function FechoPeriodoManager() {
 
   const [reabrirAberto, setReabrirAberto] = useState(false);
   const [motivo, setMotivo] = useState('');
+  const [confirmFechoAberto, setConfirmFechoAberto] = useState(false);
 
   const periodoActual = useMemo(
     () => periodos.find((p) => p.id === periodoId) ?? null,
@@ -177,9 +178,7 @@ export function FechoPeriodoManager() {
 
   const executar = async () => {
     if (!periodoId) return;
-    if (!confirm('Executar o fecho deste período? Deixa de aceitar lançamentos até ser reaberto.')) {
-      return;
-    }
+    setConfirmFechoAberto(false);
     setIsWorking(true);
     const res = await contabilidadeApi.executarFecho(periodoId);
     setIsWorking(false);
@@ -208,7 +207,6 @@ export function FechoPeriodoManager() {
       toast.error('Indique o motivo da reabertura.');
       return;
     }
-    if (!confirm('Reabrir o período? Esta acção fica registada na auditoria.')) return;
 
     setIsWorking(true);
     const res = await contabilidadeApi.reabrirPeriodoFecho(periodoId, { motivo: motivo.trim() });
@@ -393,7 +391,7 @@ export function FechoPeriodoManager() {
                 <LockOpen className="w-4 h-4" />
                 Reabrir período
               </Button>
-              <Button type="button" size="sm" onClick={() => void executar()} disabled={!podeExecutar}>
+              <Button type="button" size="sm" onClick={() => setConfirmFechoAberto(true)} disabled={!podeExecutar}>
                 {isWorking ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                 Executar fecho
               </Button>
@@ -411,8 +409,10 @@ export function FechoPeriodoManager() {
             </DialogDescription>
           </DialogHeader>
           <div className="py-2">
-            <label className="block text-xs font-medium text-muted-foreground mb-1">Motivo</label>
+            <label htmlFor="fecho-reabrir-motivo" className="block text-xs font-medium text-muted-foreground mb-1">Motivo</label>
             <textarea
+              id="fecho-reabrir-motivo"
+              autoFocus
               value={motivo}
               onChange={(e) => setMotivo(e.target.value)}
               rows={3}
@@ -427,6 +427,26 @@ export function FechoPeriodoManager() {
             <Button type="button" size="sm" onClick={() => void confirmarReabertura()} disabled={isWorking}>
               {isWorking && <Loader2 className="w-4 h-4 animate-spin" />}
               Reabrir
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={confirmFechoAberto} onOpenChange={setConfirmFechoAberto}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Executar fecho do período</DialogTitle>
+            <DialogDescription>
+              Executar o fecho deste período? Deixa de aceitar lançamentos até ser reaberto.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" size="sm" onClick={() => setConfirmFechoAberto(false)}>
+              Cancelar
+            </Button>
+            <Button type="button" size="sm" onClick={() => void executar()} disabled={isWorking}>
+              {isWorking && <Loader2 className="w-4 h-4 animate-spin" />}
+              Executar fecho
             </Button>
           </DialogFooter>
         </DialogContent>

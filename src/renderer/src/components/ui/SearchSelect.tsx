@@ -45,6 +45,7 @@ export function SearchSelect({
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const highlightSourceRef = useRef<'keyboard' | 'mouse'>('keyboard');
 
   // Normaliza a lista de opções para objetos { value, label, icon }
   const normalizedOptions: SearchSelectOption[] = useMemo(() => {
@@ -104,12 +105,14 @@ export function SearchSelect({
     };
   }, [isOpen, portal]);
 
-  // Rola o item destacado para a visualização.
+  // Rola o item destacado para a visualização apenas quando a navegação vem
+  // do teclado — nunca quando o utilizador está a fazer scroll com o rato.
   //
   // Não usar `scrollIntoView`: dentro de um `Dialog` do Radix ele tenta rolar
   // também os ancestrais, e o `react-remove-scroll` que o Dialog instala
   // cancela o movimento. Ajustar `scrollTop` da própria lista é previsível.
   useEffect(() => {
+    if (highlightSourceRef.current !== 'keyboard') return;
     if (highlightedIndex < 0 || !listRef.current) return;
     const lista = listRef.current;
     const items = lista.querySelectorAll("[data-option-index]");
@@ -129,10 +132,18 @@ export function SearchSelect({
   // esteja dentro do conteúdo modal. A lista vive num portal fora do diálogo,
   // por isso o rato/teclado não a conseguiam rolar. Parar a propagação no
   // próprio dropdown impede o evento de chegar ao `document`.
+  // FIX: Permitir scroll dentro da lista - só parar propagação se o evento
+  // NÃO tiver origem dentro da própria lista.
   useEffect(() => {
     const lista = listRef.current;
     if (!isOpen || !lista) return;
-    const parar = (event: Event) => event.stopPropagation();
+    const parar = (event: Event) => {
+      // Se o evento originou-se dentro da lista (scroll do utilizador), não parar
+      if (event.target instanceof Node && lista.contains(event.target)) {
+        return;
+      }
+      event.stopPropagation();
+    };
     lista.addEventListener("wheel", parar, { passive: false });
     lista.addEventListener("touchmove", parar, { passive: false });
     return () => {
@@ -149,12 +160,15 @@ export function SearchSelect({
     const spaceAbove = rect.top;
     const dropdownHeight = 240;
     const showAbove = spaceBelow < dropdownHeight && spaceAbove > spaceBelow;
+    const availableSpace = (showAbove ? spaceAbove : spaceBelow) - 8;
+    const maxHeight = Math.max(120, Math.min(dropdownHeight, availableSpace));
     setDropdownStyle({
       position: "fixed",
       left: rect.left,
       width: rect.width,
       minWidth: Math.max(rect.width, 240),
       maxWidth: "90vw",
+      maxHeight,
       zIndex: 9999,
       // O Radix Dialog coloca `pointer-events: none` no body enquanto o modal
       // está aberto. A lista vive num portal fora do diálogo, por isso precisa
@@ -169,10 +183,22 @@ export function SearchSelect({
   useEffect(() => {
     if (!isOpen || !portal) return;
     updateDropdownPosition();
-    window.addEventListener("scroll", updateDropdownPosition, true);
+    const handleWindowScroll = (event: Event) => {
+      // Ignorar scroll da própria lista de opções para não causar re-renders
+      // nem reiniciar a posição durante o scroll com rato ou barra de rolagem.
+      if (
+        listRef.current &&
+        (event.target === listRef.current ||
+          (event.target instanceof Node && listRef.current.contains(event.target)))
+      ) {
+        return;
+      }
+      updateDropdownPosition();
+    };
+    window.addEventListener("scroll", handleWindowScroll, true);
     window.addEventListener("resize", updateDropdownPosition);
     return () => {
-      window.removeEventListener("scroll", updateDropdownPosition, true);
+      window.removeEventListener("scroll", handleWindowScroll, true);
       window.removeEventListener("resize", updateDropdownPosition);
     };
   }, [isOpen, portal, updateDropdownPosition]);
@@ -217,11 +243,13 @@ export function SearchSelect({
     if (isOpen) {
       if (e.key === "ArrowDown") {
         e.preventDefault();
+        highlightSourceRef.current = 'keyboard';
         setHighlightedIndex((prev) =>
           prev < filteredOptions.length - 1 ? prev + 1 : 0
         );
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
+        highlightSourceRef.current = 'keyboard';
         setHighlightedIndex((prev) =>
           prev > 0 ? prev - 1 : filteredOptions.length - 1
         );
@@ -273,6 +301,7 @@ export function SearchSelect({
           onChange={(e) => {
             if (!isOpen) setIsOpen(true);
             setSearchTerm(e.target.value);
+            highlightSourceRef.current = 'keyboard';
             setHighlightedIndex(0);
           }}
           onFocus={() => {
@@ -326,7 +355,7 @@ export function SearchSelect({
             className={`${
               portal
                 ? "rounded-md border border-border bg-popover text-popover-foreground shadow-xl max-h-60 overflow-y-auto p-1 text-sm"
-                : "absolute left-0 right-0 top-full mt-1.5 z-50 rounded-md border border-border bg-popover text-popover-foreground shadow-xl overflow-hidden animate-in fade-in-0 zoom-in-95 max-h-60 overflow-y-auto p-1 text-sm"
+                : "absolute left-0 right-0 top-full mt-1.5 z-50 rounded-md border border-border bg-popover text-popover-foreground shadow-xl overflow-x-hidden animate-in fade-in-0 zoom-in-95 max-h-60 overflow-y-auto p-1 text-sm"
             }`}
           >
             {filteredOptions.length === 0 ? (
@@ -345,7 +374,10 @@ export function SearchSelect({
                     key={opt.value}
                     data-option-index={idx}
                     onClick={() => handleSelect(opt.value)}
-                    onMouseEnter={() => setHighlightedIndex(idx)}
+                    onMouseEnter={() => {
+                      highlightSourceRef.current = 'mouse';
+                      setHighlightedIndex(idx);
+                    }}
                     className={`flex items-center justify-between px-2.5 py-2 rounded text-xs cursor-pointer select-none transition-colors ${
                       isSelected
                         ? "bg-primary/15 text-primary font-semibold"

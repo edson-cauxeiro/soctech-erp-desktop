@@ -29,7 +29,9 @@ const inputCls =
 
 function formatarMoeda(valor: string | number | undefined): string {
   const num = typeof valor === 'number' ? valor : parseCurrencyInput(String(valor ?? ''));
-  return num > 0 ? formatCurrencyInput(num, 'AOA') : '0,00';
+  // Retorna string vazia para valores zero/vazios para permitir apagar o campo completamente
+  if (num === 0) return '';
+  return formatCurrencyInput(num, 'AOA');
 }
 
 /**
@@ -44,37 +46,42 @@ function parseValor(valor: string): string {
 }
 
 interface CampoValorProps {
-  /** Valor bruto do formulário (ex: "500") — controlado pelo react-hook-form via register */
+  /** Valor normalizado do formulário (ex: "500", "1234.56", "") */
   value?: string;
-  /** Função onChange do register */
-  onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  /** Função onBlur do register */
-  onBlur?: (e: React.FocusEvent<HTMLInputElement>) => void;
+  /** Atualiza o valor normalizado no react-hook-form (via Controller field.onChange) */
+  onValueChange: (valor: string) => void;
+  /** Callback onBlur do Controller */
+  onFieldBlur: () => void;
   disabled?: boolean;
   /** Callback opcional para lógica customizada (ex: clearErrors) */
   onValorChange?: (valor: string) => void;
   /** Callback opcional para lógica customizada no blur */
-  onValorBlur?: () => void;
+  onValorBlur?: (valorNormalizado: string) => void;
 }
 
 /**
- * Campo monetário com estado de texto próprio, compatível com react-hook-form register.
+ * Campo monetário com estado de texto próprio, compatível com react-hook-form Controller.
  *
- * O valor do formulário é sempre um número em notação interna (`1234.56`). O
- * que o utilizador vê enquanto escreve é livre — não há formatação a cada
- * tecla, por isso consegue apagar, seleccionar e voltar a escrever. A
- * formatação (`1 234,56`) só é aplicada ao sair do campo.
+ * O valor do formulário é sempre um número em notação interna (`1234.56`) ou `''`.
+ * O que o utilizador vê enquanto escreve é livre — sem regex nem formatação por
+ * tecla, permitindo apagar, seleccionar e editar naturalmente. A formatação
+ * (`1 234,56`) só é aplicada ao sair do campo.
  */
 function CampoValor({
   value,
-  onChange,
-  onBlur,
+  onValueChange,
+  onFieldBlur,
   disabled,
   onValorChange,
   onValorBlur,
 }: CampoValorProps) {
-  const [texto, setTexto] = useState(() => formatarMoeda(value));
+  const [texto, setTexto] = useState(() => {
+    const formatted = formatarMoeda(value);
+    // Se o valor for vazio/zero, iniciar com string vazia para permitir edição livre
+    return formatted;
+  });
   const focado = useRef(false);
+  const selecaoInicial = useRef(false);
 
   // Sincroniza o texto quando o valor muda por fora (carregar um lançamento,
   // reset do formulário). Com o campo em foco, o texto é do utilizador.
@@ -83,36 +90,40 @@ function CampoValor({
   }, [value]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setTexto(e.target.value);
-    const parsed = parseValor(e.target.value);
-    // Chama o onChange do register (react-hook-form espera o evento original)
-    onChange?.(e);
-    // Callback customizado com valor normalizado
+    const raw = e.target.value;
+    setTexto(raw);
+    const parsed = parseValor(raw);
+    onValueChange(parsed);
     onValorChange?.(parsed);
   };
 
-  const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+  const handleBlur = () => {
     focado.current = false;
+    selecaoInicial.current = false;
     const normalizado = parseValor(texto);
     setTexto(formatarMoeda(normalizado));
-    // Chama o onBlur do register para validação
-    onBlur?.(e);
-    // Callback customizado
-    onValorBlur?.();
+    onValueChange(normalizado);
+    onFieldBlur();
+    onValorBlur?.(normalizado);
   };
 
   const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
     focado.current = true;
-    // Com o campo a zero (mostra `0,00`) o cursor cai no meio do texto e
-    // escrever inseria dígitos no meio do zero («500» tornava-se
-    // «5000,00»). Limpar o zero ao entrar no campo faz com que a escrita
-    // substitua o valor. Se já houver um valor real, selecciona-o todo
-    // para ser substituído pela primeira tecla (comportamento de campo
-    // monetário de folha de cálculo).
-    if (parseValor(texto) === '') {
+    // Se o campo está vazio ou a zero, limpar para permitir digitação livre
+    if (parseCurrencyInput(texto) === 0) {
       setTexto('');
+      selecaoInicial.current = false;
     } else {
       e.currentTarget.select();
+      selecaoInicial.current = true;
+    }
+  };
+
+  const handleMouseUp = (e: React.MouseEvent<HTMLInputElement>) => {
+    // Evita que o mouseup logo após o focus desfaça o `select()` inicial.
+    if (selecaoInicial.current) {
+      e.preventDefault();
+      selecaoInicial.current = false;
     }
   };
 
@@ -125,6 +136,7 @@ function CampoValor({
       onChange={handleChange}
       onBlur={handleBlur}
       onFocus={handleFocus}
+      onMouseUp={handleMouseUp}
     />
   );
 }
@@ -144,7 +156,7 @@ function CampoValorController({
   name: `linhas.${number}.debito` | `linhas.${number}.credito`;
   disabled?: boolean;
   onValorChange?: (valor: string) => void;
-  onValorBlur?: () => void;
+  onValorBlur?: (valorNormalizado: string) => void;
 }) {
   return (
     <Controller
@@ -153,8 +165,8 @@ function CampoValorController({
       render={({ field }) => (
         <CampoValor
           value={field.value as string | undefined}
-          onChange={field.onChange as (e: React.ChangeEvent<HTMLInputElement>) => void}
-          onBlur={field.onBlur as (e: React.FocusEvent<HTMLInputElement>) => void}
+          onValueChange={(valor) => field.onChange(valor)}
+          onFieldBlur={field.onBlur}
           disabled={disabled}
           onValorChange={onValorChange}
           onValorBlur={onValorBlur}
@@ -247,10 +259,17 @@ export function LinhasEditor({ form, fields, append, remove, contas, disabled }:
                       name={`linhas.${index}.debito`}
                       disabled={disabled}
                       onValorChange={() => {
-                        clearErrors([`linhas.${index}.debito`, `linhas.${index}.credito`]);
+                        clearErrors([`linhas.${index}.debito`, `linhas.${index}.credito`, 'linhas']);
                       }}
                       onValorBlur={() => {
-                        void trigger([`linhas.${index}.debito`, `linhas.${index}.credito`]);
+                        const atual = form.getValues(`linhas.${index}`);
+                        const deb = Number(atual?.debito || '0');
+                        const cred = Number(atual?.credito || '0');
+                        if ((deb > 0 && cred > 0) || formState.isSubmitted) {
+                          void trigger([`linhas.${index}.debito`, `linhas.${index}.credito`]);
+                        } else if (deb > 0 || cred > 0) {
+                          clearErrors([`linhas.${index}.debito`, `linhas.${index}.credito`]);
+                        }
                       }}
                     />
                     {erros.debito?.message && <p className="text-xs text-destructive mt-1 text-left">{erros.debito.message}</p>}
@@ -261,10 +280,17 @@ export function LinhasEditor({ form, fields, append, remove, contas, disabled }:
                       name={`linhas.${index}.credito`}
                       disabled={disabled}
                       onValorChange={() => {
-                        clearErrors([`linhas.${index}.debito`, `linhas.${index}.credito`]);
+                        clearErrors([`linhas.${index}.debito`, `linhas.${index}.credito`, 'linhas']);
                       }}
                       onValorBlur={() => {
-                        void trigger([`linhas.${index}.debito`, `linhas.${index}.credito`]);
+                        const atual = form.getValues(`linhas.${index}`);
+                        const deb = Number(atual?.debito || '0');
+                        const cred = Number(atual?.credito || '0');
+                        if ((deb > 0 && cred > 0) || formState.isSubmitted) {
+                          void trigger([`linhas.${index}.debito`, `linhas.${index}.credito`]);
+                        } else if (deb > 0 || cred > 0) {
+                          clearErrors([`linhas.${index}.debito`, `linhas.${index}.credito`]);
+                        }
                       }}
                     />
                     {erros.credito?.message && <p className="text-xs text-destructive mt-1 text-left">{erros.credito.message}</p>}

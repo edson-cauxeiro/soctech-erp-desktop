@@ -8,7 +8,10 @@ import {
   Loader2,
   ChevronLeft,
   ChevronRight,
+  Printer,
   Sun,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
@@ -47,7 +50,9 @@ import { z } from 'zod';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { rhApi } from '@/api/rh.api';
+import { DocumentoPreviewDialog } from '@/components/documentos/DocumentoPreviewDialog';
 import type {
+  RhDocumentoPrintDto,
   RhMarcacaoFeriasDto,
   RhMarcacoesFeriasListarInput,
 } from '@/@types/electron';
@@ -114,12 +119,16 @@ export function RhFeriasManager() {
   });
   const [skipMarcacoes, setSkipMarcacoes] = useState(0);
   const [paginaMarcacoes, setPaginaMarcacoes] = useState<{ total: number; items: RhMarcacaoFeriasDto[] }>({ total: 0, items: [] });
+  // Por omissão, ocultar REJEITADA e CANCELADA
+  const [ocultarEstadosFinais, setOcultarEstadosFinais] = useState(true);
 
   const [carregando, setCarregando] = useState(false);
   const [funcionarios, setFuncionarios] = useState<FuncionarioOption[]>([]);
   const [dialogMarcacaoAberto, setDialogMarcacaoAberto] = useState(false);
   const [editandoMarcacao, setEditandoMarcacao] = useState<RhMarcacaoFeriasDto | null>(null);
   const [aSubmeterMarcacao, setASubmeterMarcacao] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState<RhDocumentoPrintDto | null>(null);
+  const [carregandoDoc, setCarregandoDoc] = useState(false);
 
   const formMarcacao = useForm<MarcacaoFeriasFormData>({
     resolver: zodResolver(criarMarcacaoFeriasSchema),
@@ -191,13 +200,13 @@ export function RhFeriasManager() {
 
   const abrirParaEditarMarcacao = (m: RhMarcacaoFeriasDto) => {
     setEditandoMarcacao(m);
-    formMarcacao.setValues({
+    formMarcacao.reset({
       funcionarioId: m.funcionarioId,
       ano: m.ano,
       dataInicio: typeof m.dataInicio === 'string' ? m.dataInicio.slice(0, 10) : format(m.dataInicio, 'yyyy-MM-dd'),
       dataFim: typeof m.dataFim === 'string' ? m.dataFim.slice(0, 10) : format(m.dataFim, 'yyyy-MM-dd'),
-      dias: m.dias,
-      estado: m.estado,
+      dias: Number(m.dias),
+      estado: (m.estado === 'REJEITADA' ? 'CANCELADA' : m.estado) as MarcacaoFeriasFormData['estado'],
       observacao: m.observacao || '',
     });
     setDialogMarcacaoAberto(true);
@@ -212,6 +221,19 @@ export function RhFeriasManager() {
       } else toast.error('Erro ao aprovar/rejeitar', { description: resp.error?.message });
     } catch {
       toast.error('Erro inesperado.');
+    }
+  };
+
+  const imprimirMarcacao = async (m: RhMarcacaoFeriasDto) => {
+    setCarregandoDoc(true);
+    try {
+      const resp = await rhApi.ferias.marcacoes.getDocumentoImprimivel(m.id);
+      if (resp.success && resp.data) setPreviewDoc(resp.data);
+      else toast.error('Erro ao carregar comprovativo', { description: resp.error?.message });
+    } catch {
+      toast.error('Erro inesperado ao carregar comprovativo.');
+    } finally {
+      setCarregandoDoc(false);
     }
   };
 
@@ -236,9 +258,28 @@ export function RhFeriasManager() {
     }
   };
 
-  const totalMarcacoes = paginaMarcacoes.total;
+  const imprimirMarcacao = async (m: RhMarcacaoFeriasDto) => {
+    setCarregandoDoc(true);
+    try {
+      const resp = await rhApi.ferias.marcacoes.getDocumentoImprimivel(m.id);
+      if (resp.success && resp.data) setPreviewDoc(resp.data);
+      else toast.error('Erro ao carregar comprovativo', { description: resp.error?.message });
+    } catch {
+      toast.error('Erro inesperado ao carregar comprovativo.');
+    } finally {
+      setCarregandoDoc(false);
+    }
+  };
+
+  // Filtrar REJEITADA e CANCELADA por omissão
+  const marcacoesFiltradas = useMemo(() => {
+    if (!ocultarEstadosFinais) return paginaMarcacoes.items;
+    return paginaMarcacoes.items.filter((m) => m.estado !== 'REJEITADA' && m.estado !== 'CANCELADA');
+  }, [paginaMarcacoes.items, ocultarEstadosFinais]);
+
+  const totalMarcacoes = marcacoesFiltradas.length;
   const inicioMarcacoes = totalMarcacoes === 0 ? 0 : skipMarcacoes + 1;
-  const fimMarcacoes = skipMarcacoes + paginaMarcacoes.items.length;
+  const fimMarcacoes = skipMarcacoes + totalMarcacoes;
   const temAntMarcacoes = skipMarcacoes > 0;
   const temProxMarcacoes = skipMarcacoes + TAKE < totalMarcacoes;
 
@@ -290,7 +331,7 @@ export function RhFeriasManager() {
             </SelectContent>
           </Select>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button type="button" onClick={() => void carregarMarcacoes()} disabled={carregando}>
             <Loader2 className={cn('w-4 h-4 mr-2', carregando ? 'animate-spin' : '')} />
             Atualizar
@@ -300,6 +341,15 @@ export function RhFeriasManager() {
             setSkipMarcacoes(0);
           }}>
             <X className="w-4 h-4 mr-2" /> Limpar
+          </Button>
+          <Button
+            type="button"
+            variant={ocultarEstadosFinais ? 'default' : 'outline'}
+            onClick={() => setOcultarEstadosFinais((v) => !v)}
+            title={ocultarEstadosFinais ? 'Mostrar rejeitadas e canceladas' : 'Ocultar rejeitadas e canceladas'}
+          >
+            {ocultarEstadosFinais ? <EyeOff className="w-4 h-4 mr-1" /> : <Eye className="w-4 h-4 mr-1" />}
+            {ocultarEstadosFinais ? 'Ocultar finais' : 'Mostrar finais'}
           </Button>
         </div>
       </div>
@@ -335,14 +385,14 @@ export function RhFeriasManager() {
                       <Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" />
                     </TableCell>
                   </TableRow>
-                ) : paginaMarcacoes.items.length === 0 ? (
+                ) : marcacoesFiltradas.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                       Nenhuma marcação de férias encontrada.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  paginaMarcacoes.items.map((m) => (
+                  marcacoesFiltradas.map((m) => (
                     <TableRow key={m.id}>
                       <TableCell>{getFuncionarioNome(m.funcionarioId)}</TableCell>
                       <TableCell className="text-center">{m.ano}</TableCell>
@@ -357,6 +407,7 @@ export function RhFeriasManager() {
                       <TableCell className="max-w-[200px] truncate">{m.observacao || '—'}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
+                          <Button variant="ghost" size="icon" onClick={() => void imprimirMarcacao(m)} disabled={carregandoDoc} title="Imprimir comprovativo"><Printer className="w-4 h-4" /></Button>
                           <Button variant="ghost" size="icon" onClick={() => abrirParaEditarMarcacao(m)} title="Editar"><Edit className="w-4 h-4" /></Button>
                           {m.estado === 'PLANEADA' && (
                             <>
@@ -469,7 +520,25 @@ export function RhFeriasManager() {
                     <FormItem>
                       <FormLabel>Dias *</FormLabel>
                       <FormControl>
-                        <Input type="number" step="1" min="1" {...field} />
+                        <Input
+                          type="number"
+                          step="1"
+                          min="1"
+                          inputMode="numeric"
+                          onChange={(e) => {
+                            // Só permite dígitos (inteiros positivos)
+                            const value = e.target.value.replace(/[^0-9]/g, '');
+                            field.onChange(value === '' ? '' : parseInt(value, 10));
+                          }}
+                          onBlur={(e) => {
+                            // Garantir que o valor final é um inteiro válido
+                            const value = e.target.value.replace(/[^0-9]/g, '');
+                            if (value !== '') {
+                              field.onBlur();
+                            }
+                          }}
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -518,6 +587,14 @@ export function RhFeriasManager() {
           </form>
         </Form>
       </FormDialog>
+
+      <DocumentoPreviewDialog
+        open={Boolean(previewDoc)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewDoc(null);
+        }}
+        documentoRh={previewDoc}
+      />
     </div>
   );
 }

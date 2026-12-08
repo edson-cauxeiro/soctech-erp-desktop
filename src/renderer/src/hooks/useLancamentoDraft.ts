@@ -55,23 +55,9 @@ export const lancamentoDraftSchema = z
     dataContabilistica: z.string().trim().min(1, 'Data contabilística obrigatória'),
     dataDocumento: z.string().optional().nullable(),
     tipoDocumento: z.string().optional().nullable(),
-    descricao: z.string().trim().min(1, 'Descrição obrigatória'),
-    linhas: z.array(linhaSchema).min(1, 'O lançamento deve ter pelo menos uma linha'),
-  })
-  .superRefine((draft, ctx) => {
-    let debito = 0;
-    let credito = 0;
-    for (const linha of draft.linhas) {
-      debito += paraEscalado(linha.debito);
-      credito += paraEscalado(linha.credito);
-    }
-    if (debito !== credito) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'O lançamento está desequilibrado: o total a débito deve ser igual ao total a crédito.',
-        path: ['linhas'],
-      });
-    }
+    descricao: z.string().trim().min(2, 'A descrição deve ter pelo menos 2 caracteres.'),
+    // Rascunho permite 1 linha; a validação final exige 2 (verificada no onValidar)
+    linhas: z.array(linhaSchema).min(1, 'Adicione pelo menos uma linha.'),
   });
 
 export type LancamentoDraftValues = z.infer<typeof lancamentoDraftSchema>;
