@@ -243,9 +243,10 @@ export function LancamentoContabilManager() {
             </span>
           </div>
 
-          <div className="flex-1 min-h-0 overflow-auto border border-border rounded-md p-4">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
+          <div className="flex-1 min-h-0 overflow-hidden border border-border rounded-md">
+            <div className="overflow-auto p-4">
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 z-10 bg-card/95 backdrop-blur-sm text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 text-left font-medium w-24">N.º</th>
                   <th className="px-3 py-2 text-left font-medium w-28">Data</th>
@@ -331,6 +332,7 @@ export function LancamentoContabilManager() {
             </table>
           </div>
         </div>
+      </div>
       </WorkspaceFrame>
 
       {empresaId && (
