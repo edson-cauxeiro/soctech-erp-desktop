@@ -258,19 +258,6 @@ export function RhFeriasManager() {
     }
   };
 
-  const imprimirMarcacao = async (m: RhMarcacaoFeriasDto) => {
-    setCarregandoDoc(true);
-    try {
-      const resp = await rhApi.ferias.marcacoes.getDocumentoImprimivel(m.id);
-      if (resp.success && resp.data) setPreviewDoc(resp.data);
-      else toast.error('Erro ao carregar comprovativo', { description: resp.error?.message });
-    } catch {
-      toast.error('Erro inesperado ao carregar comprovativo.');
-    } finally {
-      setCarregandoDoc(false);
-    }
-  };
-
   // Filtrar REJEITADA e CANCELADA por omissão
   const marcacoesFiltradas = useMemo(() => {
     if (!ocultarEstadosFinais) return paginaMarcacoes.items;
