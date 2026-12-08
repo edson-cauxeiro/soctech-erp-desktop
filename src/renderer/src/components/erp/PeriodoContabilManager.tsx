@@ -173,6 +173,11 @@ export function PeriodoContabilManager() {
   const [reabrirAberto, setReabrirAberto] = useState(false);
   const [reabrirTrabalhando, setReabrirTrabalhando] = useState(false);
 
+  const [confirmAcao, setConfirmAcao] = useState<{
+    periodo: PeriodoContabilDto;
+    acao: 'fechar' | 'bloquear';
+  } | null>(null);
+
   const abrirReabrirDialog = (periodo: PeriodoContabilDto) => {
     setReabrirPeriodoId(periodo.id);
     setReabrirMotivo('');
@@ -200,32 +205,28 @@ export function PeriodoContabilManager() {
     }
   };
 
-  const alterarEstado = async (
+  const alterarEstado = (
     periodo: PeriodoContabilDto,
     acao: 'fechar' | 'reabrir' | 'bloquear'
   ) => {
-    const verbo = acao === 'fechar' ? 'fechar' : acao === 'reabrir' ? 'reabrir' : 'bloquear';
-    if (
-      !confirm(
-        `Tem a certeza que quer ${verbo} o período ${periodo.numero} (${formatarData(
-          periodo.dataInicio
-        )} – ${formatarData(periodo.dataFim)})?`
-      )
-    ) {
-      return;
-    }
-
     if (acao === 'reabrir') {
       abrirReabrirDialog(periodo);
       return;
     }
+    setConfirmAcao({ periodo, acao });
+  };
 
+  const confirmarAlteracaoEstado = async () => {
+    if (!confirmAcao) return;
+    const { periodo, acao } = confirmAcao;
+    const verbo = acao === 'fechar' ? 'fechar' : 'bloquear';
     setIsWorking(true);
     const res =
       acao === 'fechar'
         ? await contabilidadeApi.fecharPeriodo(periodo.id)
         : await contabilidadeApi.bloquearPeriodo(periodo.id);
     setIsWorking(false);
+    setConfirmAcao(null);
 
     if (!res.success) {
       toast.error(`Não foi possível ${verbo} o período`, { description: res.error.message });
@@ -460,8 +461,10 @@ export function PeriodoContabilManager() {
           </DialogDescription>
         </DialogHeader>
         <div className="py-2">
-          <Label className="block text-xs font-medium text-muted-foreground mb-1">Motivo</Label>
+          <Label htmlFor="reabrir-periodo-motivo" className="block text-xs font-medium text-muted-foreground mb-1">Motivo</Label>
           <Textarea
+            id="reabrir-periodo-motivo"
+            autoFocus
             value={reabrirMotivo}
             onChange={(e) => setReabrirMotivo(e.target.value)}
             rows={3}
@@ -476,6 +479,38 @@ export function PeriodoContabilManager() {
           <Button type="button" size="sm" onClick={() => void confirmarReabrir()} disabled={reabrirTrabalhando}>
             {reabrirTrabalhando && <Loader2 className="w-4 h-4 animate-spin" />}
             Reabrir
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    {/* Dialog Confirmar Fecho / Bloqueio */}
+    <Dialog open={Boolean(confirmAcao)} onOpenChange={(v) => { if (!v) setConfirmAcao(null); }}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>
+            {confirmAcao?.acao === 'fechar' ? 'Fechar período' : 'Bloquear período'}
+          </DialogTitle>
+          <DialogDescription>
+            {confirmAcao &&
+              `Tem a certeza que quer ${confirmAcao.acao === 'fechar' ? 'fechar' : 'bloquear'} o período ${confirmAcao.periodo.numero} (${formatarData(
+                confirmAcao.periodo.dataInicio
+              )} – ${formatarData(confirmAcao.periodo.dataFim)})?`}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" variant="outline" size="sm" onClick={() => setConfirmAcao(null)}>
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            variant={confirmAcao?.acao === 'bloquear' ? 'destructive' : 'default'}
+            size="sm"
+            onClick={() => void confirmarAlteracaoEstado()}
+            disabled={isWorking}
+          >
+            {isWorking && <Loader2 className="w-4 h-4 animate-spin" />}
+            {confirmAcao?.acao === 'fechar' ? 'Fechar' : 'Bloquear'}
           </Button>
         </DialogFooter>
       </DialogContent>

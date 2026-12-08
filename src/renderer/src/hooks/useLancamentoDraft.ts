@@ -4,6 +4,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 
 const valorRe = /^\d+(\.\d{1,4})?$/;
+const ESCALA = 10000;
+
+/** Comparação em inteiros escalados: evita `0.1 + 0.2 !== 0.3` no pré-visualizador. */
+export function paraEscalado(valor: string | null | undefined): number {
+  const numero = Number(valor || '0');
+  return Number.isFinite(numero) ? Math.round(numero * ESCALA) : 0;
+}
 
 /** Valor monetário opcional (válido se preenchido). O `superRefine` garante que pelo menos um de débito/crédito seja informado. */
 const valorMonetarioOpcional = z

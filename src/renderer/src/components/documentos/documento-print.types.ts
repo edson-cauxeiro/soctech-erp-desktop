@@ -1,8 +1,9 @@
 /**
  * @file documento-print.types.ts
- * @description Tipos e modelos para visualização e impressão de documentos comerciais e fiscais A4.
+ * @description Tipos e modelos para visualização e impressão de documentos comerciais, fiscais e de RH em formato A4.
  */
 
-import { DocumentoPrintDto } from '../../@types/electron';
+import { DocumentoPrintDto, RhDocumentoPrintDto } from '../../@types/electron';
 
 export type DocumentoPrintModel = DocumentoPrintDto;
+export type DocumentoRhPrintModel = RhDocumentoPrintDto;

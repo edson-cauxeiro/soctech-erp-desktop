@@ -24,7 +24,9 @@ import type {
   RhReciboResumoDto,
   RhRecibosPaginaDto,
   RhRecibosListarInput,
+  RhDocumentoPrintDto,
 } from "@/@types/electron";
+import { DocumentoPreviewDialog } from "@/components/documentos/DocumentoPreviewDialog";
 import { ROTULO_TIPO, ABREV_TIPO } from "./rh-processamento-tipos";
 
 const fmtMoeda = new Intl.NumberFormat("pt-AO", { style: "currency", currency: "AOA" });
@@ -70,6 +72,8 @@ export function RhRecibosManager() {
   const [pagina, setPagina] = useState<RhRecibosPaginaDto>({ total: 0, items: [] });
   const [carregando, setCarregando] = useState(false);
   const [funcionarios, setFuncionarios] = useState<{ id: string; codigo: string; nome: string }[]>([]);
+  const [previewDocs, setPreviewDocs] = useState<RhDocumentoPrintDto[] | null>(null);
+  const [carregandoDoc, setCarregandoDoc] = useState(false);
 
   const carregarFuncionarios = useCallback(async () => {
     try {
@@ -139,56 +143,44 @@ export function RhRecibosManager() {
     setFiltros(FILTROS_INICIAIS);
   };
 
-  const base64ToBlob = (base64: string, mimeType: string): Blob => {
-    const byteCharacters = atob(base64);
-    const byteNumbers = new Array(byteCharacters.length);
-    for (let i = 0; i < byteCharacters.length; i++) {
-      byteNumbers[i] = byteCharacters.charCodeAt(i);
-    }
-    const byteArray = new Uint8Array(byteNumbers);
-    return new Blob([byteArray], { type: mimeType });
-  };
-
-  const verPdf = async (recibo: RhReciboResumoDto) => {
+  const verDocumento = async (recibo: RhReciboResumoDto) => {
+    setCarregandoDoc(true);
     try {
-      const resp = await rhApi.recibos.gerarPdf({ reciboIds: [recibo.id] });
-      if (resp.success && resp.data?.length > 0) {
-        const base64 = resp.data[0];
-        const blob = base64ToBlob(base64, "application/pdf");
-        const url = URL.createObjectURL(blob);
-        window.open(url, "_blank");
+      const resp = await rhApi.recibos.getDocumentoImprimivel(recibo.id);
+      if (resp.success && resp.data) {
+        setPreviewDocs([resp.data]);
         void rhApi.recibos.registarImpressao(recibo.id);
       } else {
         const err = resp as { success: false; error: { message: string } };
-        toast.error(err.error?.message || "Erro ao gerar PDF.");
+        toast.error(err.error?.message || "Erro ao carregar o recibo.");
       }
     } catch {
-      toast.error("Erro inesperado ao gerar PDF.");
+      toast.error("Erro inesperado ao carregar o recibo.");
+    } finally {
+      setCarregandoDoc(false);
     }
   };
 
-  const verPdfLote = async () => {
+  const verDocumentosLote = async () => {
     const selecionados = pagina.items.filter((r) => r.estado === "EMITIDO");
     if (selecionados.length === 0) {
       toast.error("Nenhum recibo emitido selecionado.");
       return;
     }
+    setCarregandoDoc(true);
     try {
-      const resp = await rhApi.recibos.gerarPdf({ reciboIds: selecionados.map((r) => r.id) });
+      const resp = await rhApi.recibos.getDocumentosLote({ reciboIds: selecionados.map((r) => r.id) });
       if (resp.success && resp.data?.length > 0) {
-        for (let i = 0; i < resp.data.length; i++) {
-          const base64 = resp.data[i];
-          const blob = base64ToBlob(base64, "application/pdf");
-          const url = URL.createObjectURL(blob);
-          window.open(url, "_blank");
-        }
+        setPreviewDocs(resp.data);
         for (const r of selecionados) void rhApi.recibos.registarImpressao(r.id);
       } else {
         const err = resp as { success: false; error: { message: string } };
-        toast.error(err.error?.message || "Erro ao gerar PDF em lote.");
+        toast.error(err.error?.message || "Erro ao carregar recibos em lote.");
       }
     } catch {
-      toast.error("Erro inesperado ao gerar PDF em lote.");
+      toast.error("Erro inesperado ao carregar recibos em lote.");
+    } finally {
+      setCarregandoDoc(false);
     }
   };
 
@@ -407,8 +399,8 @@ export function RhRecibosManager() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => verPdf(r)}
-                        disabled={r.estado === "ANULADO"}
+                        onClick={() => void verDocumento(r)}
+                        disabled={r.estado === "ANULADO" || carregandoDoc}
                       >
                         <Eye className="mr-2 h-4 w-4" />
                         Ver
@@ -416,10 +408,8 @@ export function RhRecibosManager() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => {
-                          verPdf(r);
-                        }}
-                        disabled={r.estado === "ANULADO"}
+                        onClick={() => void verDocumento(r)}
+                        disabled={r.estado === "ANULADO" || carregandoDoc}
                       >
                         <Printer className="mr-2 h-4 w-4" />
                         Imprimir
@@ -438,8 +428,8 @@ export function RhRecibosManager() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => verPdfLote()}
-                disabled={!pagina.items.some((r) => r.estado === "EMITIDO")}
+                onClick={() => void verDocumentosLote()}
+                disabled={carregandoDoc || !pagina.items.some((r) => r.estado === "EMITIDO")}
               >
                 <FileText className="mr-2 h-4 w-4" />
                 PDF Lote (Emitidos)
@@ -447,12 +437,8 @@ export function RhRecibosManager() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  pagina.items.forEach((r) => {
-                    if (r.estado === "EMITIDO") verPdf(r);
-                  });
-                }}
-                disabled={!pagina.items.some((r) => r.estado === "EMITIDO")}
+                onClick={() => void verDocumentosLote()}
+                disabled={carregandoDoc || !pagina.items.some((r) => r.estado === "EMITIDO")}
               >
                 <Printer className="mr-2 h-4 w-4" />
                 Imprimir Lote
@@ -480,6 +466,14 @@ export function RhRecibosManager() {
           </div>
         )}
       </div>
+
+      <DocumentoPreviewDialog
+        open={Boolean(previewDocs)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewDocs(null);
+        }}
+        documentosRh={previewDocs}
+      />
     </div>
   );
 }

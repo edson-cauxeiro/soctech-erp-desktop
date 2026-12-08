@@ -362,6 +362,7 @@ export function MapeamentoContaManager() {
                     Chave da conta <span className="text-destructive">*</span>
                   </label>
                   <SearchSelect
+                    portal
                     value={methods.watch('chave')}
                     onChange={(valor) =>
                       methods.setValue('chave', valor, { shouldDirty: true, shouldValidate: true })

@@ -69,7 +69,16 @@ test.describe("RH-805: fluxo de recibos", () => {
 
     await linha.getByRole("button", { name: "Ver", exact: true }).click();
 
-    // `registarImpressao` é disparado em background logo após gerar o PDF.
+    // Deve abrir a pré-visualização A4 no mesmo modelo das faturas.
+    const preview = janela.getByRole("dialog");
+    await expect(preview).toBeVisible({ timeout: TIMEOUT });
+    await expect(preview.getByText(/Colaborador \/ Beneficiário/i)).toBeVisible({ timeout: TIMEOUT });
+    await expect(preview.getByRole("button", { name: "Imprimir", exact: true })).toBeVisible();
+    await expect(preview.getByRole("button", { name: "Exportar PDF", exact: true })).toBeVisible();
+    await preview.press("Escape");
+    await expect(preview).toBeHidden({ timeout: TIMEOUT });
+
+    // `registarImpressao` é disparado em background logo após abrir o documento.
     await janela.waitForTimeout(2_000);
 
     let impressoesDepois = impressoesAntes;

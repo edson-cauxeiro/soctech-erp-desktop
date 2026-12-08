@@ -141,6 +141,7 @@ export class RhRecibosPdfService {
       include: {
         processamento: {
           include: {
+            periodo: { include: { empresa: true } },
             funcionario: {
               include: {
                 departamento: true,
@@ -205,7 +206,11 @@ export class RhRecibosPdfService {
       doc.moveDown(0.5);
 
       // Empresa (cabeçalho)
-      doc.fontSize(11).font('Helvetica-Bold').text('DORAERP SOLUÇÕES EMPRESARIAIS, LDA.', { align: 'center' });
+      const empresa = (p as unknown as { periodo?: { empresa?: { nome: string; nif: string; endereco: string } } }).periodo?.empresa;
+      doc.fontSize(11).font('Helvetica-Bold').text((empresa?.nome ?? 'SOC TECHNO ERP').toUpperCase(), { align: 'center' });
+      if (empresa?.nif) {
+        doc.fontSize(8).font('Helvetica').text(`NIF: ${empresa.nif}${empresa.endereco ? ` · ${empresa.endereco}` : ''}`, { align: 'center' });
+      }
       doc.fontSize(9).font('Helvetica').text('Recibo de Processamento de Salários', { align: 'center' });
       doc.moveDown(1);
 

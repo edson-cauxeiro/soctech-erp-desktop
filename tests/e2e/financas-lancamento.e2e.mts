@@ -109,6 +109,18 @@ test("débito/crédito permitem apagar e escrever sem multiplicar zeros", async 
   ).toHaveCount(0);
   await expect(dialog.getByText(/Informe débito ou crédito/i)).toHaveCount(0);
 
+  // Com débito (250) != crédito (500), Guardar rascunho mantém-se activo mas Validar fica desactivado.
+  await expect(dialog.getByRole("button", { name: "Guardar rascunho" })).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: "Validar" })).toBeDisabled();
+
+  // Igualando crédito para 250, o botão Validar passa a activo e não há alerta de desequilíbrio.
+  await credito.click();
+  await credito.press("Control+a");
+  await credito.pressSequentially("250");
+  await credito.press("Tab");
+  await expect(credito).toHaveValue("250,00");
+  await expect(dialog.getByRole("button", { name: "Validar" })).toBeEnabled();
+
   await janela.getByRole("button", { name: "Fechar" }).click();
 });
 

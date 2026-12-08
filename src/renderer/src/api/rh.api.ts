@@ -153,6 +153,7 @@ import type {
   RhAuditoriaPorFuncionarioInput,
   RhAuditoriaPorProcessamentoInput,
   RhAuditoriaPaginaDto,
+  RhDocumentoPrintDto,
 } from '../@types/electron';
 
 const INDISPONIVEL = 'UNAVAILABLE';
@@ -375,6 +376,8 @@ export const rhApi = {
       processamento()?.historico(input) ?? Promise.resolve(semApi()),
     obter: (input: { id: string }): Promise<IpcResponse<RhProcessamentoDetalheDto>> =>
       processamento()?.obter(input) ?? Promise.resolve(semApi()),
+    getDocumentoImprimivel: (id: string): Promise<IpcResponse<RhDocumentoPrintDto>> =>
+      processamento()?.getDocumentoImprimivel(id) ?? Promise.resolve(semApi()),
     onProgresso: (callback: (progresso: ProgressoLoteDto) => void): (() => void) =>
       processamento()?.onProgresso(callback) ?? ((): void => {}),
   },
@@ -391,6 +394,10 @@ export const rhApi = {
       (recibos()?.gerarPdf(input) ?? Promise.resolve({ success: false, error: { code: 'NO_API', message: 'API não disponível' } })) as Promise<IpcResponse<string[]>>,
     registarImpressao: (id: string): Promise<IpcResponse<void>> =>
       recibos()?.registarImpressao(id) ?? Promise.resolve(semApi()),
+    getDocumentoImprimivel: (id: string): Promise<IpcResponse<RhDocumentoPrintDto>> =>
+      recibos()?.getDocumentoImprimivel(id) ?? Promise.resolve(semApi()),
+    getDocumentosLote: (input: RhRecibosGerarPdfInput): Promise<IpcResponse<RhDocumentoPrintDto[]>> =>
+      recibos()?.getDocumentosLote(input) ?? Promise.resolve(semApi()),
   },
 
   // Pagamentos (RH-504)
@@ -406,6 +413,8 @@ export const rhApi = {
         pagamentos()?.ordens.obter(id) ?? Promise.resolve(semApi()),
       gerarFicheiro: (id: string): Promise<IpcResponse<string>> =>
         pagamentos()?.ordens.gerarFicheiro(id) ?? Promise.resolve(semApi()),
+      getDocumentoImprimivel: (id: string): Promise<IpcResponse<RhDocumentoPrintDto>> =>
+        pagamentos()?.ordens.getDocumentoImprimivel(id) ?? Promise.resolve(semApi()),
     },
     listar: (
       input?: RhPagamentosListarInput
@@ -415,6 +424,8 @@ export const rhApi = {
       pagamentos()?.confirmar(input) ?? Promise.resolve(semApi()),
     estornar: (input: RhPagamentoEstornarInput): Promise<IpcResponse<void>> =>
       pagamentos()?.estornar(input) ?? Promise.resolve(semApi()),
+    getDocumentoImprimivel: (id: string): Promise<IpcResponse<RhDocumentoPrintDto>> =>
+      pagamentos()?.getDocumentoImprimivel(id) ?? Promise.resolve(semApi()),
   },
 
   config: {
@@ -558,6 +569,8 @@ export const rhApi = {
         ferias()?.marcacoes.aprovar(dados) ?? Promise.resolve(semApi()),
       inativar: (id: string): Promise<IpcResponse<RhMarcacaoFeriasDto>> =>
         ferias()?.marcacoes.inativar(id) ?? Promise.resolve(semApi()),
+      getDocumentoImprimivel: (id: string): Promise<IpcResponse<RhDocumentoPrintDto>> =>
+        ferias()?.marcacoes.getDocumentoImprimivel(id) ?? Promise.resolve(semApi()),
     },
   },
 

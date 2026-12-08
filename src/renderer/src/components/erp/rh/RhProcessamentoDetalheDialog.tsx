@@ -14,10 +14,13 @@ import {
   CheckCircle2,
   FileText,
   Loader2,
+  Printer,
   Receipt,
 } from "lucide-react";
+import { toast } from "sonner";
 import { rhApi } from "@/api/rh.api";
-import type { RhProcessamentoDetalheDto } from "@/@types/electron";
+import type { RhDocumentoPrintDto, RhProcessamentoDetalheDto } from "@/@types/electron";
+import { DocumentoPreviewDialog } from "@/components/documentos/DocumentoPreviewDialog";
 import { ROTULO_TIPO } from "./rh-processamento-tipos";
 
 const fmtMoeda = new Intl.NumberFormat("pt-AO", { style: "currency", currency: "AOA" });
@@ -45,6 +48,8 @@ export function RhProcessamentoDetalheDialog({
   const [detalhe, setDetalhe] = useState<RhProcessamentoDetalheDto | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<RhDocumentoPrintDto | null>(null);
+  const [carregandoDoc, setCarregandoDoc] = useState(false);
 
   useEffect(() => {
     if (!aberto || !processamentoId) return;
@@ -74,6 +79,24 @@ export function RhProcessamentoDetalheDialog({
   const anular = useCallback(() => {
     if (detalhe) onAnular?.(detalhe);
   }, [detalhe, onAnular]);
+
+  const abrirDocumento = useCallback(async () => {
+    if (!detalhe) return;
+    setCarregandoDoc(true);
+    try {
+      const resp = await rhApi.processamento.getDocumentoImprimivel(detalhe.id);
+      if (resp.success && resp.data) {
+        setPreviewDoc(resp.data);
+      } else {
+        const err = resp as { success: false; error: { message: string } };
+        toast.error(err.error?.message || "Erro ao carregar documento.");
+      }
+    } catch {
+      toast.error("Erro inesperado ao carregar documento.");
+    } finally {
+      setCarregandoDoc(false);
+    }
+  }, [detalhe]);
 
   const anulado = detalhe?.jaAnulado ?? false;
 
@@ -235,6 +258,12 @@ export function RhProcessamentoDetalheDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Fechar
           </Button>
+          {detalhe && (
+            <Button variant="outline" onClick={() => void abrirDocumento()} disabled={carregandoDoc}>
+              {carregandoDoc ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Printer className="mr-2 h-4 w-4" />}
+              Visualizar / Imprimir
+            </Button>
+          )}
           {detalhe && !anulado && onAnular && (
             <Button variant="destructive" onClick={anular}>
               <Ban className="mr-2 h-4 w-4" />
@@ -243,6 +272,14 @@ export function RhProcessamentoDetalheDialog({
           )}
         </DialogFooter>
       </DialogContent>
+
+      <DocumentoPreviewDialog
+        open={Boolean(previewDoc)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewDoc(null);
+        }}
+        documentoRh={previewDoc}
+      />
     </Dialog>
   );
 }

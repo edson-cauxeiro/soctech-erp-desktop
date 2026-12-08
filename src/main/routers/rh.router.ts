@@ -134,6 +134,7 @@ import { rhRetroativosService } from '../services/rh-retroativos.service';
 import { rhIndependentesService } from '../services/rh-independentes.service';
 import { rhAtividadesService } from '../services/rh-atividades.service';
 import { rhAuditoriaService } from '../services/rh-auditoria.service';
+import { rhDocumentosPrintService } from '../services/rh-documentos-print.service';
 
 const pingSchema = z.object({}).passthrough();
 /**
@@ -543,6 +544,12 @@ export function registerRhRouter(): void {
       rhFeriasService.inativarMarcacao(id, ctx.empresaId, ctx.utilizadorId),
     )
   );
+  handle(
+    'rh:ferias:marcacoes:getDocumentoImprimivel',
+    rhHandler(rhIdInputSchema, verFerias, ({ id }, ctx) =>
+      rhDocumentosPrintService.obterFeriasMarcacaoImprimivel(id, ctx.empresaId),
+    )
+  );
 
   // ── Afetações (RH-605) ─────────────────────────────────────────────────────────
   handle(
@@ -847,6 +854,12 @@ export function registerRhRouter(): void {
       rhProcessamentoHistoricoService.detalhar({ empresaId: ctx.empresaId, id, podeVerSalarios: ctx.podeVerSalarios })
     )
   );
+  handle(
+    'rh:processamento:getDocumentoImprimivel',
+    rhHandler(rhProcessamentoDetalheInputSchema, verProcessamento, ({ id }, ctx) =>
+      rhDocumentosPrintService.obterProcessamentoImprimivel(id, ctx.empresaId, ctx.podeVerSalarios)
+    )
+  );
 
   // ── Departamentos ─────────────────────────────────────────────────────────
   handle(
@@ -1107,6 +1120,18 @@ export function registerRhRouter(): void {
       rhRecibosService.registarImpressao(id)
     )
   );
+  handle(
+    'rh:recibos:getDocumentoImprimivel',
+    rhHandler(rhReciboIdInputSchema, verRecibos, ({ id }, ctx) =>
+      rhDocumentosPrintService.obterReciboImprimivel(id, ctx.empresaId, ctx.podeVerSalarios)
+    )
+  );
+  handle(
+    'rh:recibos:getDocumentosLote',
+    rhHandler(rhRecibosGerarPdfInputSchema, verRecibos, ({ reciboIds }, ctx) =>
+      rhDocumentosPrintService.obterRecibosLoteImprimiveis(reciboIds, ctx.empresaId, ctx.podeVerSalarios)
+    )
+  );
 
   // ── Pagamentos (RH-504) ──────────────────────────────────────────────────────
   // Permissão: rh.pagamentos.ver (listar), rh.pagamentos.gerir (criar ordem, gerar ficheiro, confirmar, estornar)
@@ -1138,6 +1163,12 @@ export function registerRhRouter(): void {
     )
   );
   handle(
+    'rh:pagamentos:ordens:getDocumentoImprimivel',
+    rhHandler(rhOrdemPagamentoIdInputSchema, verPagamentos, ({ id }, ctx) =>
+      rhDocumentosPrintService.obterOrdemPagamentoImprimivel(id, ctx.empresaId, ctx.podeVerSalarios)
+    )
+  );
+  handle(
     'rh:pagamentos:listar',
     rhHandler(rhPagamentosListarInputSchema, verPagamentos, (input, ctx) =>
       rhPagamentosService.listarPagamentos({ ...input, empresaId: ctx.empresaId })
@@ -1147,6 +1178,12 @@ export function registerRhRouter(): void {
     'rh:pagamentos:obter',
     rhHandler(rhPagamentoIdInputSchema, verPagamentos, ({ id }, ctx) =>
       rhPagamentosService.obterPagamento(id, ctx.empresaId)
+    )
+  );
+  handle(
+    'rh:pagamentos:getDocumentoImprimivel',
+    rhHandler(rhPagamentoIdInputSchema, verPagamentos, ({ id }, ctx) =>
+      rhDocumentosPrintService.obterPagamentoImprimivel(id, ctx.empresaId, ctx.podeVerSalarios)
     )
   );
   handle(

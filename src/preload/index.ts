@@ -385,6 +385,7 @@ export const api = {
       listar: (input: unknown) => ipcRenderer.invoke('rh:processamento:listar', input),
       historico: (input: unknown) => ipcRenderer.invoke('rh:processamento:historico', input),
       obter: (input: unknown) => ipcRenderer.invoke('rh:processamento:obter', input),
+      getDocumentoImprimivel: (id: string) => ipcRenderer.invoke('rh:processamento:getDocumentoImprimivel', { id }),
       // Subscreve os eventos de progresso do lote; devolve a função de limpeza.
       onProgresso: (callback: (progresso: unknown) => void) => {
         const listener = (_event: IpcRendererEvent, progresso: unknown): void => callback(progresso);
@@ -454,6 +455,8 @@ export const api = {
       obter: (id: string) => ipcRenderer.invoke('rh:recibos:obter', { id }),
       gerarPdf: (input: { reciboIds: string[] }) => ipcRenderer.invoke('rh:recibos:gerarPdf', input),
       registarImpressao: (id: string) => ipcRenderer.invoke('rh:recibos:registarImpressao', { id }),
+      getDocumentoImprimivel: (id: string) => ipcRenderer.invoke('rh:recibos:getDocumentoImprimivel', { id }),
+      getDocumentosLote: (input: { reciboIds: string[] }) => ipcRenderer.invoke('rh:recibos:getDocumentosLote', input),
     },
     // Pagamentos (RH-504)
     pagamentos: {
@@ -462,11 +465,13 @@ export const api = {
         criar: (input: unknown) => ipcRenderer.invoke('rh:pagamentos:ordens:criar', input),
         obter: (id: string) => ipcRenderer.invoke('rh:pagamentos:ordens:obter', { id }),
         gerarFicheiro: (id: string) => ipcRenderer.invoke('rh:pagamentos:ordens:gerarFicheiro', { id }),
+        getDocumentoImprimivel: (id: string) => ipcRenderer.invoke('rh:pagamentos:ordens:getDocumentoImprimivel', { id }),
       },
       listar: (input: unknown) => ipcRenderer.invoke('rh:pagamentos:listar', input),
       obter: (id: string) => ipcRenderer.invoke('rh:pagamentos:obter', { id }),
       confirmar: (input: unknown) => ipcRenderer.invoke('rh:pagamentos:confirmar', input),
       estornar: (input: unknown) => ipcRenderer.invoke('rh:pagamentos:estornar', input),
+      getDocumentoImprimivel: (id: string) => ipcRenderer.invoke('rh:pagamentos:getDocumentoImprimivel', { id }),
     },
     // Ausências (RH-601)
     ausencias: {
@@ -500,6 +505,7 @@ export const api = {
         atualizar: (dados: unknown) => ipcRenderer.invoke('rh:ferias:marcacoes:atualizar', dados),
         aprovar: (dados: unknown) => ipcRenderer.invoke('rh:ferias:marcacoes:aprovar', dados),
         inativar: (id: string) => ipcRenderer.invoke('rh:ferias:marcacoes:inativar', { id }),
+        getDocumentoImprimivel: (id: string) => ipcRenderer.invoke('rh:ferias:marcacoes:getDocumentoImprimivel', { id }),
       },
     },
     // Afetações (RH-605)
