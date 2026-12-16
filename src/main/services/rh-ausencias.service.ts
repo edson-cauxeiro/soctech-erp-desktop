@@ -95,6 +95,7 @@ export class RhAusenciasService {
         dias: new Prisma.Decimal(dados.dias),
         horas: dados.horas !== undefined && dados.horas !== null ? new Prisma.Decimal(dados.horas) : null,
         justificativoPath: dados.justificativoPath ?? null,
+        motivo: dados.motivo ?? null,
         observacao: dados.observacao ?? null,
         estado: dados.estado,
       },
@@ -133,6 +134,7 @@ export class RhAusenciasService {
     if (updateData.dias !== undefined) data.dias = new Prisma.Decimal(updateData.dias);
     if (updateData.horas !== undefined) data.horas = updateData.horas !== null ? new Prisma.Decimal(updateData.horas) : null;
     if (updateData.justificativoPath !== undefined) data.justificativoPath = updateData.justificativoPath;
+    if (updateData.motivo !== undefined) data.motivo = updateData.motivo;
     if (updateData.observacao !== undefined) data.observacao = updateData.observacao;
     if (updateData.estado) data.estado = updateData.estado;
 

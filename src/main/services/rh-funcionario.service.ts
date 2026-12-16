@@ -359,6 +359,7 @@ export class RhFuncionarioService {
         nome: dados.nome,
         parentesco: dados.parentesco,
         dataNascimento: dados.dataNascimento ?? null,
+        contactoEmergencia: dados.contactoEmergencia ?? null,
       },
     });
 
@@ -393,6 +394,9 @@ export class RhFuncionarioService {
         ...(dados.parentesco !== undefined ? { parentesco: dados.parentesco } : {}),
         ...(dados.dataNascimento !== undefined
           ? { dataNascimento: dados.dataNascimento ?? null }
+          : {}),
+        ...(dados.contactoEmergencia !== undefined
+          ? { contactoEmergencia: dados.contactoEmergencia ?? null }
           : {}),
       },
     });
@@ -566,6 +570,7 @@ export class RhFuncionarioService {
         tipo: dados.tipo,
         descricao: dados.descricao ?? null,
         caminho: dados.caminho,
+        dataValidade: dados.dataValidade ? new Date(dados.dataValidade) : null,
       },
     });
 
@@ -599,6 +604,9 @@ export class RhFuncionarioService {
         ...(dados.tipo !== undefined ? { tipo: dados.tipo } : {}),
         ...(dados.descricao !== undefined ? { descricao: dados.descricao ?? null } : {}),
         ...(dados.caminho !== undefined ? { caminho: dados.caminho } : {}),
+        ...(dados.dataValidade !== undefined
+          ? { dataValidade: dados.dataValidade ? new Date(dados.dataValidade) : null }
+          : {}),
       },
     });
 

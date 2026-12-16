@@ -17,6 +17,14 @@ import {
   rhIdSchema,
   rhIdInputSchema,
   rhFiltroCadastroSchema,
+  rhV4DashboardSchema,
+  rhV4ListarSchema,
+  rhV4CriarSchema,
+  rhV4AtualizarSchema,
+  rhV4RemoverSchema,
+  rhV4SelecionarFicheiroSchema,
+  rhTarefaExecucaoSchema,
+  rhPatrimonioAtribuirSchema,
   criarRhDepartamentoSchema,
   criarRhCargoSchema,
   criarRhRubricaSchema,
@@ -135,6 +143,8 @@ import { rhIndependentesService } from '../services/rh-independentes.service';
 import { rhAtividadesService } from '../services/rh-atividades.service';
 import { rhAuditoriaService } from '../services/rh-auditoria.service';
 import { rhDocumentosPrintService } from '../services/rh-documentos-print.service';
+import { rhUpdateV4Service } from '../services/rh-update-v4.service';
+import { basename } from 'node:path';
 
 const pingSchema = z.object({}).passthrough();
 /**
@@ -707,6 +717,60 @@ export function registerRhRouter(): void {
     rhHandler(rhRetroativoAnularSchema, gerirRetroativos, (input, ctx) =>
       rhRetroativosService.anular(ctx.empresaId, input, ctx.utilizadorId),
     )
+  );
+  // ── RH Update v4 (dashboard + novos submódulos) ───────────────────────────
+  handle(
+    'rh:v4:dashboard',
+    rhHandler(rhV4DashboardSchema, { chave: 'rh.dashboard.ver' }, (input, ctx) =>
+      rhUpdateV4Service.dashboard(ctx.empresaId, input.diasAntecedencia)
+    )
+  );
+  handle(
+    'rh:v4:listar',
+    rhHandler(rhV4ListarSchema, { modulo: 'rh', acao: 'read' }, (input, ctx) =>
+      rhUpdateV4Service.listar(ctx.empresaId, input)
+    )
+  );
+  handle(
+    'rh:v4:criar',
+    rhHandler(rhV4CriarSchema, { modulo: 'rh', acao: 'write' }, (input, ctx) =>
+      rhUpdateV4Service.criar(ctx.empresaId, input, ctx.utilizadorId)
+    )
+  );
+  handle(
+    'rh:v4:atualizar',
+    rhHandler(rhV4AtualizarSchema, { modulo: 'rh', acao: 'write' }, (input, ctx) =>
+      rhUpdateV4Service.atualizar(ctx.empresaId, input, ctx.utilizadorId)
+    )
+  );
+  handle(
+    'rh:v4:remover',
+    rhHandler(rhV4RemoverSchema, { modulo: 'rh', acao: 'delete' }, (input, ctx) =>
+      rhUpdateV4Service.remover(ctx.empresaId, input, ctx.utilizadorId)
+    )
+  );
+  handle(
+    'rh:v4:tarefas:marcar',
+    rhHandler(rhTarefaExecucaoSchema, { modulo: 'rh', acao: 'write' }, (input, ctx) =>
+      rhUpdateV4Service.marcarTarefa(ctx.empresaId, input, ctx.utilizadorId)
+    )
+  );
+  handle(
+    'rh:v4:patrimonio:atribuir',
+    rhHandler(rhPatrimonioAtribuirSchema, { modulo: 'rh', acao: 'write' }, (input, ctx) =>
+      rhUpdateV4Service.atribuirPatrimonio(ctx.empresaId, input, ctx.utilizadorId)
+    )
+  );
+  handle(
+    'rh:v4:ficheiro:selecionar',
+    rhHandler(rhV4SelecionarFicheiroSchema, { modulo: 'rh', acao: 'write' }, async (input) => {
+      const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
+      const res = await dialog.showOpenDialog(win, {
+        properties: ['openFile', ...(input.multiplos ? (['multiSelections'] as const) : [])],
+      });
+      if (res.canceled || !res.filePaths?.length) return [];
+      return res.filePaths.map((caminho) => ({ nome: basename(caminho), caminho }));
+    })
   );
 
   // ── Independentes (RH-701) ──────────────────────────────────────────────────

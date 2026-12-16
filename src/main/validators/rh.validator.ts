@@ -311,6 +311,8 @@ const baseCriarRhAusenciaSchema = z.object({
   dias: rhNumeroNaoNegativoSchema,
   horas: rhNumeroOpcionalSchema.nullish(),
   justificativoPath: z.string().max(500).nullish(),
+  // Update v4: motivo/descrição da ausência.
+  motivo: z.string().trim().max(500).nullish(),
   observacao: z.string().max(500).nullish(),
   estado: z.enum(['PENDENTE', 'APROVADO', 'REJEITADO', 'CANCELADO']).default('PENDENTE'),
 });
@@ -882,6 +884,8 @@ export const rhDependenteBaseSchema = z.object({
   nome: z.string().trim().min(1, 'O nome é obrigatório.').max(160),
   parentesco: z.string().trim().min(1, 'O parentesco é obrigatório.').max(60),
   dataNascimento: rhDataOpcionalSchema,
+  // Update v4: contacto de emergência do dependente.
+  contactoEmergencia: rhTextoOpcional(120),
 });
 export const criarRhDependenteSchema = rhDependenteBaseSchema;
 export const atualizarRhDependenteSchema = rhDependenteBaseSchema.partial();
@@ -906,6 +910,8 @@ export const rhFuncionarioDocumentoBaseSchema = z.object({
   tipo: z.string().trim().min(1, 'O tipo é obrigatório.').max(60),
   descricao: rhTextoOpcional(240),
   caminho: z.string().trim().min(1, 'O caminho é obrigatório.').max(1000),
+  // Update v4: validade do documento (BI, passaporte, etc.).
+  dataValidade: rhDataOpcionalSchema,
 });
 export const criarRhFuncionarioDocumentoSchema = rhFuncionarioDocumentoBaseSchema;
 export const atualizarRhFuncionarioDocumentoSchema = rhFuncionarioDocumentoBaseSchema.partial();
@@ -1484,3 +1490,249 @@ export type RhAuditoriaPorFuncionarioInput = z.infer<typeof rhAuditoriaPorFuncio
 export type RhAuditoriaPorProcessamentoInput = z.infer<typeof rhAuditoriaPorProcessamentoInputSchema>;
 
 export { TOLERANCIA };
+
+
+// =============================================================================
+// Update v4 — campos acrrescidos em entidades existentes
+// =============================================================================
+
+/** Contacto de emergência do dependente (v4). */
+export const rhContactoEmergenciaSchema = rhTextoOpcional(120);
+
+/** Validade de documento (bilhete de identidade, etc.) — v4. */
+export const rhDataValidadeDocumentoSchema = rhDataOpcionalSchema;
+
+/** Motivo/descrição da ausência (v4). Mantém `observacao` por compatibilidade. */
+export const rhMotivoAusenciaSchema = z.string().trim().max(500).nullish();
+
+// =============================================================================
+// Update v4 — ficha de funcionário (formação académica / experiência)
+// =============================================================================
+
+export const criarRhFormacaoAcademicaSchema = z.object({
+  funcionarioId: rhRefId('Funcionário inválido.'),
+  instituicao: z.string().trim().min(1, 'A instituição é obrigatória.').max(160),
+  curso: z.string().trim().min(1, 'O curso é obrigatório.').max(160),
+  grau: rhTextoOpcional(80),
+  dataInicio: rhDataOpcionalSchema,
+  dataFim: rhDataOpcionalSchema,
+  concluido: z.boolean().default(false),
+  observacoes: rhTextoOpcional(500),
+});
+export const atualizarRhFormacaoAcademicaSchema = criarRhFormacaoAcademicaSchema.partial().extend({
+  id: rhRefId(),
+});
+
+export const criarRhExperienciaProfissionalSchema = z.object({
+  funcionarioId: rhRefId('Funcionário inválido.'),
+  empresa: z.string().trim().min(1, 'A empresa é obrigatória.').max(160),
+  cargo: z.string().trim().min(1, 'O cargo é obrigatório.').max(120),
+  dataInicio: rhDataOpcionalSchema,
+  dataFim: rhDataOpcionalSchema,
+  atual: z.boolean().default(false),
+  descricao: rhTextoOpcional(500),
+});
+export const atualizarRhExperienciaProfissionalSchema =
+  criarRhExperienciaProfissionalSchema.partial().extend({ id: rhRefId() });
+
+// =============================================================================
+// Update v4 — novos submódulos (MVP)
+// =============================================================================
+
+export const criarRhSinistralidadeSchema = z.object({
+  funcionarioId: rhIdOpcionalSchema,
+  departamentoId: rhIdOpcionalSchema,
+  dataOcorrencia: rhDataSchema,
+  tipo: z.string().trim().min(1, 'O tipo é obrigatório.').max(80),
+  local: rhTextoOpcional(160),
+  descricao: z.string().trim().min(1, 'A descrição é obrigatória.').max(2000),
+  gravidade: rhTextoOpcional(40),
+  estado: z.string().trim().max(40).default('REGISTADO'),
+  diasPerdidos: z.coerce.number().int().min(0).max(3650).nullish(),
+  observacoes: rhTextoOpcional(1000),
+});
+export const atualizarRhSinistralidadeSchema = criarRhSinistralidadeSchema.partial();
+
+export const criarRhTarefaSchema = z.object({
+  departamentoId: rhIdOpcionalSchema,
+  titulo: z.string().trim().min(1, 'O título é obrigatório.').max(160),
+  descricao: rhTextoOpcional(2000),
+  dataPrevista: rhDataOpcionalSchema,
+  estado: z.string().trim().max(40).default('PENDENTE'),
+});
+export const atualizarRhTarefaSchema = criarRhTarefaSchema.partial();
+
+export const rhTarefaExecucaoSchema = z.object({
+  tarefaId: rhRefId('Tarefa inválida.'),
+  funcionarioId: rhRefId('Funcionário inválido.'),
+  realizada: z.boolean(),
+  motivo: rhTextoOpcional(500),
+  observacao: rhTextoOpcional(1000),
+  dataExecucao: rhDataOpcionalSchema,
+});
+
+export const criarRhPatrimonioSchema = z.object({
+  codigo: z.string().trim().min(1, 'O código é obrigatório.').max(40),
+  nome: z.string().trim().min(1, 'O nome é obrigatório.').max(160),
+  tipo: z.string().trim().min(1, 'O tipo é obrigatório.').max(80),
+  estado: z.string().trim().max(40).default('ATIVO'),
+  valor: rhNumeroOpcionalSchema.nullish(),
+  dataAquisicao: rhDataOpcionalSchema,
+  descricao: rhTextoOpcional(1000),
+});
+export const atualizarRhPatrimonioSchema = criarRhPatrimonioSchema.partial();
+
+export const rhPatrimonioAtribuirSchema = z.object({
+  patrimonioId: rhRefId('Património inválido.'),
+  funcionarioId: rhIdOpcionalSchema,
+  departamentoId: rhIdOpcionalSchema,
+  dataAtribuicao: rhDataSchema,
+  observacao: rhTextoOpcional(500),
+});
+
+export const criarRhFormacaoSchema = z.object({
+  departamentoId: rhIdOpcionalSchema,
+  titulo: z.string().trim().min(1, 'O título é obrigatório.').max(160),
+  descricao: rhTextoOpcional(2000),
+  dataInicio: rhDataOpcionalSchema,
+  dataFim: rhDataOpcionalSchema,
+  estado: z.string().trim().max(40).default('PLANEADA'),
+});
+export const atualizarRhFormacaoSchema = criarRhFormacaoSchema.partial();
+
+export const criarRhMissaoSchema = z.object({
+  funcionarioId: rhIdOpcionalSchema,
+  descricao: z.string().trim().min(1, 'A descrição é obrigatória.').max(2000),
+  local: z.string().trim().min(1, 'O local é obrigatório.').max(160),
+  tipoLocal: z.enum(['INTERIOR', 'EXTERIOR']).default('INTERIOR'),
+  valorDeslocacao: rhNumeroNaoNegativoSchema.default(0),
+  valorAlojamento: rhNumeroNaoNegativoSchema.default(0),
+  tipoServico: z.string().trim().min(1, 'O tipo de serviço é obrigatório.').max(80),
+  dataInicio: rhDataOpcionalSchema,
+  dataFim: rhDataOpcionalSchema,
+  estado: z.string().trim().max(40).default('PLANEADA'),
+});
+export const atualizarRhMissaoSchema = criarRhMissaoSchema.partial();
+
+export const criarRhProcessoDisciplinarSchema = z.object({
+  funcionarioId: rhRefId('Funcionário inválido.'),
+  tipo: z.string().trim().min(1, 'O tipo é obrigatório.').max(80),
+  descricao: z.string().trim().min(1, 'A descrição é obrigatória.').max(2000),
+  dataOcorrencia: rhDataSchema,
+  decisao: rhTextoOpcional(1000),
+  estado: z.string().trim().max(40).default('ABERTO'),
+  documentoPath: z.string().trim().max(1000).nullish(),
+});
+export const atualizarRhProcessoDisciplinarSchema = criarRhProcessoDisciplinarSchema.partial();
+
+export const criarRhVagaSchema = z.object({
+  departamentoId: rhIdOpcionalSchema,
+  titulo: z.string().trim().min(1, 'O título é obrigatório.').max(160),
+  descricao: rhTextoOpcional(2000),
+  requisitos: rhTextoOpcional(2000),
+  estado: z.string().trim().max(40).default('ABERTA'),
+  dataAbertura: rhDataSchema,
+  dataFecho: rhDataOpcionalSchema,
+});
+export const atualizarRhVagaSchema = criarRhVagaSchema.partial();
+
+export const criarRhCandidaturaSchema = z.object({
+  vagaId: rhRefId('Vaga inválida.'),
+  nome: z.string().trim().min(1, 'O nome é obrigatório.').max(160),
+  email: z.string().trim().email('Email inválido.').max(160).nullish(),
+  telefone: rhTextoOpcional(40),
+  origem: rhTextoOpcional(80),
+  estado: z.string().trim().max(40).default('RECEBIDA'),
+  observacoes: rhTextoOpcional(1000),
+  cvPath: z.string().trim().max(1000).nullish(),
+});
+export const atualizarRhCandidaturaSchema = criarRhCandidaturaSchema.partial();
+
+export const criarRhDeclaracaoSchema = z.object({
+  funcionarioId: rhIdOpcionalSchema,
+  tipo: z.enum([
+    'SERVICO',
+    'ABERTURA_CONTA_BANCARIA',
+    'SOLICITACAO_VISTO',
+    'CARTA_RECOMENDACAO',
+  ]),
+  referencia: rhTextoOpcional(80),
+  destinatario: rhTextoOpcional(160),
+  conteudo: rhTextoOpcional(4000),
+});
+export const atualizarRhDeclaracaoSchema = criarRhDeclaracaoSchema.partial();
+
+// ── API genérica do update v4 ───────────────────────────────────────────────
+
+export const RH_V4_ENTIDADES = [
+  'sinistralidade',
+  'tarefa',
+  'patrimonio',
+  'formacao',
+  'missao',
+  'processo',
+  'vaga',
+  'candidatura',
+  'declaracao',
+  'formacaoAcademica',
+  'experienciaProfissional',
+] as const;
+
+export const rhV4EntidadeSchema = z.enum(RH_V4_ENTIDADES);
+
+export const rhV4CriarSchema = z.union([
+  z.object({ entidade: z.literal('sinistralidade'), dados: criarRhSinistralidadeSchema }),
+  z.object({ entidade: z.literal('tarefa'), dados: criarRhTarefaSchema }),
+  z.object({ entidade: z.literal('patrimonio'), dados: criarRhPatrimonioSchema }),
+  z.object({ entidade: z.literal('formacao'), dados: criarRhFormacaoSchema }),
+  z.object({ entidade: z.literal('missao'), dados: criarRhMissaoSchema }),
+  z.object({ entidade: z.literal('processo'), dados: criarRhProcessoDisciplinarSchema }),
+  z.object({ entidade: z.literal('vaga'), dados: criarRhVagaSchema }),
+  z.object({ entidade: z.literal('candidatura'), dados: criarRhCandidaturaSchema }),
+  z.object({ entidade: z.literal('declaracao'), dados: criarRhDeclaracaoSchema }),
+  z.object({ entidade: z.literal('formacaoAcademica'), dados: criarRhFormacaoAcademicaSchema }),
+  z.object({ entidade: z.literal('experienciaProfissional'), dados: criarRhExperienciaProfissionalSchema }),
+]);
+
+export const rhV4AtualizarSchema = z.union([
+  z.object({ entidade: z.literal('sinistralidade'), id: rhRefId(), dados: atualizarRhSinistralidadeSchema }),
+  z.object({ entidade: z.literal('tarefa'), id: rhRefId(), dados: atualizarRhTarefaSchema }),
+  z.object({ entidade: z.literal('patrimonio'), id: rhRefId(), dados: atualizarRhPatrimonioSchema }),
+  z.object({ entidade: z.literal('formacao'), id: rhRefId(), dados: atualizarRhFormacaoSchema }),
+  z.object({ entidade: z.literal('missao'), id: rhRefId(), dados: atualizarRhMissaoSchema }),
+  z.object({ entidade: z.literal('processo'), id: rhRefId(), dados: atualizarRhProcessoDisciplinarSchema }),
+  z.object({ entidade: z.literal('vaga'), id: rhRefId(), dados: atualizarRhVagaSchema }),
+  z.object({ entidade: z.literal('candidatura'), id: rhRefId(), dados: atualizarRhCandidaturaSchema }),
+  z.object({ entidade: z.literal('declaracao'), id: rhRefId(), dados: atualizarRhDeclaracaoSchema }),
+  z.object({ entidade: z.literal('formacaoAcademica'), id: rhRefId(), dados: atualizarRhFormacaoAcademicaSchema }),
+  z.object({ entidade: z.literal('experienciaProfissional'), id: rhRefId(), dados: atualizarRhExperienciaProfissionalSchema }),
+]);
+
+export const rhV4ListarSchema = rhPaginacaoSchema.extend({
+  entidade: rhV4EntidadeSchema,
+  funcionarioId: rhIdOpcionalSchema,
+  departamentoId: rhIdOpcionalSchema,
+  vagaId: rhIdOpcionalSchema,
+  estado: rhTextoOpcional(40),
+  search: rhTextoOpcional(120),
+});
+
+export const rhV4RemoverSchema = z.object({
+  entidade: rhV4EntidadeSchema,
+  id: rhRefId(),
+});
+
+export const rhV4DashboardSchema = z.object({
+  diasAntecedencia: z.coerce.number().int().min(1).max(365).default(30),
+});
+
+export const rhV4SelecionarFicheiroSchema = z.object({
+  multiplos: z.boolean().default(false),
+});
+
+export type RhV4CriarInput = z.infer<typeof rhV4CriarSchema>;
+export type RhV4AtualizarInput = z.infer<typeof rhV4AtualizarSchema>;
+export type RhV4ListarInput = z.infer<typeof rhV4ListarSchema>;
+export type RhV4RemoverInput = z.infer<typeof rhV4RemoverSchema>;
+export type RhV4DashboardInput = z.infer<typeof rhV4DashboardSchema>;
+export type RhV4SelecionarFicheiroInput = z.infer<typeof rhV4SelecionarFicheiroSchema>;

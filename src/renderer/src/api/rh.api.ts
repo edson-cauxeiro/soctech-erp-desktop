@@ -154,6 +154,19 @@ import type {
   RhAuditoriaPorProcessamentoInput,
   RhAuditoriaPaginaDto,
   RhDocumentoPrintDto,
+  RhV4DashboardInput,
+  RhV4DashboardDto,
+  RhV4ListarInput,
+  RhV4PaginaDto,
+  RhV4EntidadeDto,
+  RhV4CriarInput,
+  RhV4AtualizarInput,
+  RhV4RemoverInput,
+  RhV4TarefaExecucaoInput,
+  RhTarefaExecucaoDto,
+  RhV4PatrimonioAtribuirInput,
+  RhPatrimonioAtribuicaoDto,
+  RhV4FicheiroDto,
 } from '../@types/electron';
 
 const INDISPONIVEL = 'UNAVAILABLE';
@@ -248,6 +261,11 @@ function auditoria(): Window['api']['rh']['auditoria'] | undefined {
   return window.api?.rh?.auditoria;
 }
 
+function v4(): Window['api']['rh']['v4'] | undefined {
+  if (typeof window === 'undefined') return undefined;
+  return window.api?.rh?.v4;
+}
+
 type ComId<T> = T & { id: string };
 
 export const rhApi = {
@@ -257,6 +275,30 @@ export const rhApi = {
       return window.api.rh.ping();
     }
     return semApi();
+  },
+
+  /** Update v4 — dashboard, novos submódulos e selecção de ficheiros. */
+  v4: {
+    dashboard: (input?: RhV4DashboardInput): Promise<IpcResponse<RhV4DashboardDto>> =>
+      v4()?.dashboard(input) ?? Promise.resolve(semApi()),
+    listar: (input: RhV4ListarInput): Promise<IpcResponse<RhV4PaginaDto>> =>
+      v4()?.listar(input) ?? Promise.resolve(semApi()),
+    criar: (input: RhV4CriarInput): Promise<IpcResponse<RhV4EntidadeDto>> =>
+      v4()?.criar(input) ?? Promise.resolve(semApi()),
+    atualizar: (input: RhV4AtualizarInput): Promise<IpcResponse<RhV4EntidadeDto>> =>
+      v4()?.atualizar(input) ?? Promise.resolve(semApi()),
+    remover: (input: RhV4RemoverInput): Promise<IpcResponse<{ id: string }>> =>
+      v4()?.remover(input) ?? Promise.resolve(semApi()),
+    marcarTarefa: (input: RhV4TarefaExecucaoInput): Promise<IpcResponse<RhTarefaExecucaoDto>> =>
+      v4()?.marcarTarefa(input) ?? Promise.resolve(semApi()),
+    atribuirPatrimonio: (
+      input: RhV4PatrimonioAtribuirInput
+    ): Promise<IpcResponse<RhPatrimonioAtribuicaoDto>> =>
+      v4()?.atribuirPatrimonio(input) ?? Promise.resolve(semApi()),
+    selecionarFicheiro: (input?: {
+      multiplos?: boolean;
+    }): Promise<IpcResponse<RhV4FicheiroDto[]>> =>
+      v4()?.selecionarFicheiro(input) ?? Promise.resolve(semApi()),
   },
 
   funcionarios: {

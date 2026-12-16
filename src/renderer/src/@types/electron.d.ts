@@ -2576,6 +2576,7 @@ export interface RhDependenteDto {
   nome: string;
   parentesco: string;
   dataNascimento: string | Date | null;
+  contactoEmergencia?: string | null;
 }
 
 export interface RhFuncionarioDocumentoDto {
@@ -2584,6 +2585,7 @@ export interface RhFuncionarioDocumentoDto {
   tipo: string;
   descricao: string | null;
   caminho: string;
+  dataValidade?: string | Date | null;
   createdAt: string | Date;
 }
 
@@ -2785,6 +2787,7 @@ export interface RhFuncionarioDocumentoInput {
   tipo: string;
   descricao?: string | null;
   caminho: string;
+  dataValidade?: string | null;
 }
 
 export interface RhFuncionarioDocumentoCriarInput extends RhFuncionarioDocumentoInput {
@@ -3399,6 +3402,7 @@ export interface RhAusenciaDto {
   horas: number | null;
   justificativoPath: string | null;
   observacao: string | null;
+  motivo?: string | null;
   estado: 'PENDENTE' | 'APROVADO' | 'REJEITADO' | 'CANCELADO';
   aprovadoPorId: string | null;
   processadaEm: string | Date | null;
@@ -4804,6 +4808,19 @@ export interface ErpApi {
   rh: {
     /** Canal de diagnóstico da Fase 0 (exige `rh: read`). */
     ping: () => Promise<IpcResponse<RhPingDto>>;
+    /** Update v4 — dashboard, novos submódulos e selecção de ficheiros. */
+    v4: {
+      dashboard: (input?: RhV4DashboardInput) => Promise<IpcResponse<RhV4DashboardDto>>;
+      listar: (input: RhV4ListarInput) => Promise<IpcResponse<RhV4PaginaDto>>;
+      criar: (input: RhV4CriarInput) => Promise<IpcResponse<RhV4EntidadeDto>>;
+      atualizar: (input: RhV4AtualizarInput) => Promise<IpcResponse<RhV4EntidadeDto>>;
+      remover: (input: RhV4RemoverInput) => Promise<IpcResponse<{ id: string }>>;
+      marcarTarefa: (input: RhV4TarefaExecucaoInput) => Promise<IpcResponse<RhTarefaExecucaoDto>>;
+      atribuirPatrimonio: (
+        input: RhV4PatrimonioAtribuirInput
+      ) => Promise<IpcResponse<RhPatrimonioAtribuicaoDto>>;
+      selecionarFicheiro: (input?: { multiplos?: boolean }) => Promise<IpcResponse<RhV4FicheiroDto[]>>;
+    };
     funcionarios: {
       listar: (
         filtros?: RhFiltroFuncionarioInput
@@ -5105,6 +5122,410 @@ export interface ErpApi {
       };
     };
   };
+}
+
+
+// =============================================================================
+// Update v4 — tipos dos novos submódulos e dashboard
+// =============================================================================
+
+export interface RhFormacaoAcademicaDto {
+  id: string;
+  funcionarioId: string;
+  instituicao: string;
+  curso: string;
+  grau: string | null;
+  dataInicio: string | Date | null;
+  dataFim: string | Date | null;
+  concluido: boolean;
+  observacoes: string | null;
+}
+
+export interface RhExperienciaProfissionalDto {
+  id: string;
+  funcionarioId: string;
+  empresa: string;
+  cargo: string;
+  dataInicio: string | Date | null;
+  dataFim: string | Date | null;
+  atual: boolean;
+  descricao: string | null;
+}
+
+export interface RhSinistralidadeDto {
+  id: string;
+  empresaId: string;
+  funcionarioId: string | null;
+  departamentoId: string | null;
+  dataOcorrencia: string | Date;
+  tipo: string;
+  local: string | null;
+  descricao: string;
+  gravidade: string | null;
+  estado: string;
+  diasPerdidos: number | null;
+  observacoes: string | null;
+  funcionarioNome?: string | null;
+  departamentoNome?: string | null;
+}
+
+export interface RhTarefaExecucaoDto {
+  id: string;
+  tarefaId: string;
+  funcionarioId: string;
+  realizada: boolean;
+  motivo: string | null;
+  observacao: string | null;
+  dataExecucao: string | Date | null;
+  funcionarioNome?: string | null;
+}
+
+export interface RhTarefaDto {
+  id: string;
+  empresaId: string;
+  departamentoId: string | null;
+  titulo: string;
+  descricao: string | null;
+  dataPrevista: string | Date | null;
+  estado: string;
+  criadoPorId: string | null;
+  departamentoNome?: string | null;
+  execucoes?: RhTarefaExecucaoDto[];
+}
+
+export interface RhPatrimonioAtribuicaoDto {
+  id: string;
+  patrimonioId: string;
+  funcionarioId: string | null;
+  departamentoId: string | null;
+  dataAtribuicao: string | Date;
+  dataDevolucao: string | Date | null;
+  observacao: string | null;
+}
+
+export interface RhPatrimonioDto {
+  id: string;
+  empresaId: string;
+  codigo: string;
+  nome: string;
+  tipo: string;
+  estado: string;
+  valor: number | null;
+  dataAquisicao: string | Date | null;
+  descricao: string | null;
+  atribuicoes?: RhPatrimonioAtribuicaoDto[];
+}
+
+export interface RhFormacaoDto {
+  id: string;
+  empresaId: string;
+  departamentoId: string | null;
+  titulo: string;
+  descricao: string | null;
+  dataInicio: string | Date | null;
+  dataFim: string | Date | null;
+  estado: string;
+  departamentoNome?: string | null;
+}
+
+export interface RhMissaoDto {
+  id: string;
+  empresaId: string;
+  funcionarioId: string | null;
+  descricao: string;
+  local: string;
+  tipoLocal: string;
+  valorDeslocacao: number;
+  valorAlojamento: number;
+  tipoServico: string;
+  dataInicio: string | Date | null;
+  dataFim: string | Date | null;
+  estado: string;
+  funcionarioNome?: string | null;
+}
+
+export interface RhProcessoDisciplinarDto {
+  id: string;
+  empresaId: string;
+  funcionarioId: string;
+  tipo: string;
+  descricao: string;
+  dataOcorrencia: string | Date;
+  decisao: string | null;
+  estado: string;
+  documentoPath: string | null;
+  funcionarioNome?: string | null;
+}
+
+export interface RhVagaDto {
+  id: string;
+  empresaId: string;
+  departamentoId: string | null;
+  titulo: string;
+  descricao: string | null;
+  requisitos: string | null;
+  estado: string;
+  dataAbertura: string | Date;
+  dataFecho: string | Date | null;
+  departamentoNome?: string | null;
+  totalCandidaturas?: number;
+}
+
+export interface RhCandidaturaDto {
+  id: string;
+  vagaId: string;
+  nome: string;
+  email: string | null;
+  telefone: string | null;
+  origem: string | null;
+  estado: string;
+  observacoes: string | null;
+  cvPath: string | null;
+  vagaTitulo?: string | null;
+}
+
+export interface RhDeclaracaoEmitidaDto {
+  id: string;
+  empresaId: string;
+  funcionarioId: string | null;
+  tipo: string;
+  referencia: string | null;
+  destinatario: string | null;
+  conteudo: string | null;
+  emitidoEm: string | Date;
+  emitidoPorId: string | null;
+  funcionarioNome?: string | null;
+}
+
+export type RhV4Entidade =
+  | 'sinistralidade'
+  | 'tarefa'
+  | 'patrimonio'
+  | 'formacao'
+  | 'missao'
+  | 'processo'
+  | 'vaga'
+  | 'candidatura'
+  | 'declaracao'
+  | 'formacaoAcademica'
+  | 'experienciaProfissional';
+
+export type RhV4EntidadeDto =
+  | RhSinistralidadeDto
+  | RhTarefaDto
+  | RhPatrimonioDto
+  | RhFormacaoDto
+  | RhMissaoDto
+  | RhProcessoDisciplinarDto
+  | RhVagaDto
+  | RhCandidaturaDto
+  | RhDeclaracaoEmitidaDto
+  | RhFormacaoAcademicaDto
+  | RhExperienciaProfissionalDto;
+
+export interface RhV4PaginaDto<T = RhV4EntidadeDto> {
+  total: number;
+  items: T[];
+}
+
+export interface RhV4ListarInput {
+  entidade: RhV4Entidade;
+  funcionarioId?: string | null;
+  departamentoId?: string | null;
+  vagaId?: string | null;
+  estado?: string | null;
+  search?: string | null;
+  skip?: number;
+  take?: number;
+}
+
+export interface RhV4SinistralidadeInput {
+  funcionarioId?: string | null;
+  departamentoId?: string | null;
+  dataOcorrencia: string | Date;
+  tipo: string;
+  local?: string | null;
+  descricao: string;
+  gravidade?: string | null;
+  estado?: string;
+  diasPerdidos?: number | null;
+  observacoes?: string | null;
+}
+export interface RhV4TarefaInput {
+  departamentoId?: string | null;
+  titulo: string;
+  descricao?: string | null;
+  dataPrevista?: string | Date | null;
+  estado?: string;
+}
+export interface RhV4PatrimonioInput {
+  codigo: string;
+  nome: string;
+  tipo: string;
+  estado?: string;
+  valor?: number | null;
+  dataAquisicao?: string | Date | null;
+  descricao?: string | null;
+}
+export interface RhV4FormacaoInput {
+  departamentoId?: string | null;
+  titulo: string;
+  descricao?: string | null;
+  dataInicio?: string | Date | null;
+  dataFim?: string | Date | null;
+  estado?: string;
+}
+export interface RhV4MissaoInput {
+  funcionarioId?: string | null;
+  descricao: string;
+  local: string;
+  tipoLocal?: 'INTERIOR' | 'EXTERIOR';
+  valorDeslocacao?: number;
+  valorAlojamento?: number;
+  tipoServico: string;
+  dataInicio?: string | Date | null;
+  dataFim?: string | Date | null;
+  estado?: string;
+}
+export interface RhV4ProcessoInput {
+  funcionarioId: string;
+  tipo: string;
+  descricao: string;
+  dataOcorrencia: string | Date;
+  decisao?: string | null;
+  estado?: string;
+  documentoPath?: string | null;
+}
+export interface RhV4VagaInput {
+  departamentoId?: string | null;
+  titulo: string;
+  descricao?: string | null;
+  requisitos?: string | null;
+  estado?: string;
+  dataAbertura: string | Date;
+  dataFecho?: string | Date | null;
+}
+export interface RhV4CandidaturaInput {
+  vagaId: string;
+  nome: string;
+  email?: string | null;
+  telefone?: string | null;
+  origem?: string | null;
+  estado?: string;
+  observacoes?: string | null;
+  cvPath?: string | null;
+}
+export interface RhV4DeclaracaoInput {
+  funcionarioId?: string | null;
+  tipo: 'SERVICO' | 'ABERTURA_CONTA_BANCARIA' | 'SOLICITACAO_VISTO' | 'CARTA_RECOMENDACAO';
+  referencia?: string | null;
+  destinatario?: string | null;
+  conteudo?: string | null;
+}
+export interface RhV4FormacaoAcademicaInput {
+  funcionarioId: string;
+  instituicao: string;
+  curso: string;
+  grau?: string | null;
+  dataInicio?: string | Date | null;
+  dataFim?: string | Date | null;
+  concluido?: boolean;
+  observacoes?: string | null;
+}
+export interface RhV4ExperienciaProfissionalInput {
+  funcionarioId: string;
+  empresa: string;
+  cargo: string;
+  dataInicio?: string | Date | null;
+  dataFim?: string | Date | null;
+  atual?: boolean;
+  descricao?: string | null;
+}
+
+interface RhV4DadosCriar {
+  sinistralidade: RhV4SinistralidadeInput;
+  tarefa: RhV4TarefaInput;
+  patrimonio: RhV4PatrimonioInput;
+  formacao: RhV4FormacaoInput;
+  missao: RhV4MissaoInput;
+  processo: RhV4ProcessoInput;
+  vaga: RhV4VagaInput;
+  candidatura: RhV4CandidaturaInput;
+  declaracao: RhV4DeclaracaoInput;
+  formacaoAcademica: RhV4FormacaoAcademicaInput;
+  experienciaProfissional: RhV4ExperienciaProfissionalInput;
+}
+
+export type RhV4CriarInput = {
+  [K in keyof RhV4DadosCriar]: { entidade: K; dados: RhV4DadosCriar[K] };
+}[keyof RhV4DadosCriar];
+
+export type RhV4AtualizarInput = {
+  [K in keyof RhV4DadosCriar]: {
+    entidade: K;
+    id: string;
+    dados: Partial<RhV4DadosCriar[K]>;
+  };
+}[keyof RhV4DadosCriar];
+
+export interface RhV4RemoverInput {
+  entidade: RhV4Entidade;
+  id: string;
+}
+
+export interface RhV4TarefaExecucaoInput {
+  tarefaId: string;
+  funcionarioId: string;
+  realizada: boolean;
+  motivo?: string | null;
+  observacao?: string | null;
+  dataExecucao?: string | Date | null;
+}
+
+export interface RhV4PatrimonioAtribuirInput {
+  patrimonioId: string;
+  funcionarioId?: string | null;
+  departamentoId?: string | null;
+  dataAtribuicao: string | Date;
+  observacao?: string | null;
+}
+
+export interface RhV4FicheiroDto {
+  nome: string;
+  caminho: string;
+}
+
+export interface RhV4DashboardDto {
+  totalFuncionarios: number;
+  ativos: number;
+  inativos: number;
+  masculinos: number;
+  femininos: number;
+  contratosAVencer: number;
+  documentosAVencer: number;
+  acidentes: number;
+  acidentesPeriodo: number;
+  taxaAbsentismo: number;
+  diasAusencia: number;
+  diasTeoricos: number;
+  porDepartamento: Array<{
+    departamentoId: string | null;
+    nome: string;
+    total: number;
+    ativos: number;
+  }>;
+  alertas: Array<{
+    tipo: 'CONTRATO' | 'DOCUMENTO';
+    id: string;
+    nome: string;
+    descricao: string;
+    data: string | Date;
+  }>;
+  diasAntecedencia: number;
+}
+
+export interface RhV4DashboardInput {
+  diasAntecedencia?: number;
 }
 
 declare global {

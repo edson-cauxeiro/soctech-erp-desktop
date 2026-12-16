@@ -325,6 +325,18 @@ export const api = {
   },
   rh: {
     ping: () => ipcRenderer.invoke('rh:sistema:ping'),
+    v4: {
+      dashboard: (input?: unknown) => ipcRenderer.invoke('rh:v4:dashboard', input),
+      listar: (input: unknown) => ipcRenderer.invoke('rh:v4:listar', input),
+      criar: (input: unknown) => ipcRenderer.invoke('rh:v4:criar', input),
+      atualizar: (input: unknown) => ipcRenderer.invoke('rh:v4:atualizar', input),
+      remover: (input: unknown) => ipcRenderer.invoke('rh:v4:remover', input),
+      marcarTarefa: (input: unknown) => ipcRenderer.invoke('rh:v4:tarefas:marcar', input),
+      atribuirPatrimonio: (input: unknown) =>
+        ipcRenderer.invoke('rh:v4:patrimonio:atribuir', input),
+      selecionarFicheiro: (input?: unknown) =>
+        ipcRenderer.invoke('rh:v4:ficheiro:selecionar', input),
+    },
     funcionarios: {
       listar: (filtros?: unknown) => ipcRenderer.invoke('rh:funcionarios:listar', filtros),
       get: (id: string) => ipcRenderer.invoke('rh:funcionarios:get', { id }),

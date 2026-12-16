@@ -2167,21 +2167,23 @@ model RhFuncionario {
   departamento RhDepartamento? @relation(fields: [departamentoId], references: [id])
   cargo        RhCargo?        @relation(fields: [cargoId], references: [id])
 
-  contratos       RhContrato[]
-  dependentes     RhDependente[]
-  documentos      RhFuncionarioDocumento[]
-  rubricasFixas   RhFuncionarioRubrica[]
-  alteracoes      RhAlteracaoMensal[]
-  ausencias       RhAusencia[]
-  horasExtra      RhHoraExtra[]
-  feriasSaldos    RhFeriasSaldo[]
-  marcacoesFerias RhMarcacaoFerias[]
-  afetacoes       RhAfetacao[]
-  processamentos  RhProcessamento[]
-  restricoes      RhRestricaoFuncionario[]
-  dividas         RhProcessoDivida[]
-  retroativos     RhRetroativo[]
-  pagamentos      RhPagamento[]
+  contratos                 RhContrato[]
+  dependentes               RhDependente[]
+  documentos                RhFuncionarioDocumento[]
+  rubricasFixas             RhFuncionarioRubrica[]
+  alteracoes                RhAlteracaoMensal[]
+  ausencias                 RhAusencia[]
+  horasExtra                RhHoraExtra[]
+  feriasSaldos              RhFeriasSaldo[]
+  marcacoesFerias           RhMarcacaoFerias[]
+  afetacoes                 RhAfetacao[]
+  processamentos            RhProcessamento[]
+  restricoes                RhRestricaoFuncionario[]
+  dividas                   RhProcessoDivida[]
+  retroativos               RhRetroativo[]
+  pagamentos                RhPagamento[]
+  formacoesAcademicas       RhFuncionarioFormacaoAcademica[]
+  experienciasProfissionais RhFuncionarioExperienciaProfissional[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -2196,11 +2198,12 @@ model RhFuncionario {
 }
 
 model RhDependente {
-  id             String    @id @default(cuid())
-  funcionarioId  String    @map("funcionario_id")
-  nome           String
-  parentesco     String
-  dataNascimento DateTime? @map("data_nascimento") @db.Date
+  id                 String    @id @default(cuid())
+  funcionarioId      String    @map("funcionario_id")
+  nome               String
+  parentesco         String
+  dataNascimento     DateTime? @map("data_nascimento") @db.Date
+  contactoEmergencia String?   @map("contacto_emergencia")
 
   funcionario RhFuncionario @relation(fields: [funcionarioId], references: [id], onDelete: Cascade)
 
@@ -2212,11 +2215,12 @@ model RhDependente {
 }
 
 model RhFuncionarioDocumento {
-  id            String  @id @default(cuid())
-  funcionarioId String  @map("funcionario_id")
+  id            String    @id @default(cuid())
+  funcionarioId String    @map("funcionario_id")
   tipo          String
   descricao     String?
   caminho       String
+  dataValidade  DateTime? @map("data_validade") @db.Date
 
   funcionario RhFuncionario @relation(fields: [funcionarioId], references: [id], onDelete: Cascade)
 
@@ -2473,6 +2477,7 @@ model RhAusencia {
   horas      Decimal? @db.Decimal(9, 2)
 
   justificativoPath String?           @map("justificativo_path")
+  motivo            String?
   observacao        String?
   estado            RhEstadoAprovacao @default(PENDENTE)
   aprovadoPorId     String?           @map("aprovado_por_id")
@@ -3279,4 +3284,269 @@ enum OperacaoLinhaRelatorio {
   debito
   credito
   creditoMenosDebito
+}
+
+// =============================================================================
+// RH · Update v4 (ficha)
+// =============================================================================
+
+model RhFuncionarioFormacaoAcademica {
+  id            String    @id @default(cuid())
+  funcionarioId String    @map("funcionario_id")
+  instituicao   String
+  curso         String
+  grau          String?
+  dataInicio    DateTime? @map("data_inicio") @db.Date
+  dataFim       DateTime? @map("data_fim") @db.Date
+  concluido     Boolean   @default(false)
+  observacoes   String?
+
+  funcionario RhFuncionario @relation(fields: [funcionarioId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([funcionarioId])
+  @@map("rh_funcionario_formacoes_academicas")
+}
+
+model RhFuncionarioExperienciaProfissional {
+  id            String    @id @default(cuid())
+  funcionarioId String    @map("funcionario_id")
+  empresa       String
+  cargo         String
+  dataInicio    DateTime? @map("data_inicio") @db.Date
+  dataFim       DateTime? @map("data_fim") @db.Date
+  atual         Boolean   @default(false)
+  descricao     String?
+
+  funcionario RhFuncionario @relation(fields: [funcionarioId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([funcionarioId])
+  @@map("rh_funcionario_experiencias_profissionais")
+}
+
+// =============================================================================
+// RH · Update v4 (novos módulos MVP)
+// Nota: os IDs de empresa/funcionário/departamento são escalares. Os serviços
+// fazem as resoluções de nomes com consultas explícitas, evitando back-relations.
+// =============================================================================
+
+model RhSinistralidade {
+  id             String   @id @default(cuid())
+  empresaId      String   @map("empresa_id")
+  funcionarioId  String?  @map("funcionario_id")
+  departamentoId String?  @map("departamento_id")
+  dataOcorrencia DateTime @map("data_ocorrencia") @db.Date
+  tipo           String
+  local          String?
+  descricao      String
+  gravidade      String?
+  estado         String   @default("REGISTADO")
+  diasPerdidos   Int?     @map("dias_perdidos")
+  observacoes    String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([empresaId, dataOcorrencia])
+  @@index([funcionarioId])
+  @@map("rh_sinistralidades")
+}
+
+model RhTarefa {
+  id             String    @id @default(cuid())
+  empresaId      String    @map("empresa_id")
+  departamentoId String?   @map("departamento_id")
+  titulo         String
+  descricao      String?
+  dataPrevista   DateTime? @map("data_prevista") @db.Date
+  estado         String    @default("PENDENTE")
+  criadoPorId    String?   @map("criado_por_id")
+
+  execucoes RhTarefaExecucao[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([empresaId, dataPrevista])
+  @@index([departamentoId])
+  @@map("rh_tarefas")
+}
+
+model RhTarefaExecucao {
+  id            String    @id @default(cuid())
+  tarefaId      String    @map("tarefa_id")
+  funcionarioId String    @map("funcionario_id")
+  realizada     Boolean   @default(false)
+  motivo        String?
+  observacao    String?
+  dataExecucao  DateTime? @map("data_execucao") @db.Date
+
+  tarefa RhTarefa @relation(fields: [tarefaId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([tarefaId, funcionarioId])
+  @@index([funcionarioId])
+  @@map("rh_tarefa_execucoes")
+}
+
+model RhPatrimonio {
+  id            String    @id @default(cuid())
+  empresaId     String    @map("empresa_id")
+  codigo        String
+  nome          String
+  tipo          String
+  estado        String    @default("ATIVO")
+  valor         Decimal?  @db.Decimal(18, 4)
+  dataAquisicao DateTime? @map("data_aquisicao") @db.Date
+  descricao     String?
+
+  atribuicoes RhPatrimonioAtribuicao[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([empresaId, codigo])
+  @@index([empresaId, tipo])
+  @@map("rh_patrimonios")
+}
+
+model RhPatrimonioAtribuicao {
+  id             String    @id @default(cuid())
+  patrimonioId   String    @map("patrimonio_id")
+  funcionarioId  String?   @map("funcionario_id")
+  departamentoId String?   @map("departamento_id")
+  dataAtribuicao DateTime  @map("data_atribuicao") @db.Date
+  dataDevolucao  DateTime? @map("data_devolucao") @db.Date
+  observacao     String?
+
+  patrimonio RhPatrimonio @relation(fields: [patrimonioId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([patrimonioId])
+  @@index([funcionarioId])
+  @@map("rh_patrimonio_atribuicoes")
+}
+
+model RhFormacao {
+  id             String    @id @default(cuid())
+  empresaId      String    @map("empresa_id")
+  departamentoId String?   @map("departamento_id")
+  titulo         String
+  descricao      String?
+  dataInicio     DateTime? @map("data_inicio") @db.Date
+  dataFim        DateTime? @map("data_fim") @db.Date
+  estado         String    @default("PLANEADA")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([empresaId, dataInicio])
+  @@map("rh_formacoes")
+}
+
+model RhMissao {
+  id              String    @id @default(cuid())
+  empresaId       String    @map("empresa_id")
+  funcionarioId   String?   @map("funcionario_id")
+  descricao       String
+  local           String
+  tipoLocal       String    @default("INTERIOR") @map("tipo_local")
+  valorDeslocacao Decimal   @default(0) @map("valor_deslocacao") @db.Decimal(18, 4)
+  valorAlojamento Decimal   @default(0) @map("valor_alojamento") @db.Decimal(18, 4)
+  tipoServico     String    @map("tipo_servico")
+  dataInicio      DateTime? @map("data_inicio") @db.Date
+  dataFim         DateTime? @map("data_fim") @db.Date
+  estado          String    @default("PLANEADA")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([empresaId, dataInicio])
+  @@index([funcionarioId])
+  @@map("rh_missoes")
+}
+
+model RhProcessoDisciplinar {
+  id             String   @id @default(cuid())
+  empresaId      String   @map("empresa_id")
+  funcionarioId  String   @map("funcionario_id")
+  tipo           String
+  descricao      String
+  dataOcorrencia DateTime @map("data_ocorrencia") @db.Date
+  decisao        String?
+  estado         String   @default("ABERTO")
+  documentoPath  String?  @map("documento_path")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([empresaId, dataOcorrencia])
+  @@index([funcionarioId])
+  @@map("rh_processos_disciplinares")
+}
+
+model RhRecrutamentoVaga {
+  id             String    @id @default(cuid())
+  empresaId      String    @map("empresa_id")
+  departamentoId String?   @map("departamento_id")
+  titulo         String
+  descricao      String?
+  requisitos     String?
+  estado         String    @default("ABERTA")
+  dataAbertura   DateTime  @map("data_abertura") @db.Date
+  dataFecho      DateTime? @map("data_fecho") @db.Date
+
+  candidaturas RhRecrutamentoCandidatura[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([empresaId, estado])
+  @@map("rh_recrutamento_vagas")
+}
+
+model RhRecrutamentoCandidatura {
+  id          String  @id @default(cuid())
+  vagaId      String  @map("vaga_id")
+  nome        String
+  email       String?
+  telefone    String?
+  origem      String?
+  estado      String  @default("RECEBIDA")
+  observacoes String?
+  cvPath      String? @map("cv_path")
+
+  vaga RhRecrutamentoVaga @relation(fields: [vagaId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([vagaId, estado])
+  @@map("rh_recrutamento_candidaturas")
+}
+
+model RhDeclaracaoEmitida {
+  id            String   @id @default(cuid())
+  empresaId     String   @map("empresa_id")
+  funcionarioId String?  @map("funcionario_id")
+  tipo          String
+  referencia    String?
+  destinatario  String?
+  conteudo      String?
+  emitidoEm     DateTime @default(now()) @map("emitido_em")
+  emitidoPorId  String?  @map("emitido_por_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([empresaId, tipo])
+  @@index([funcionarioId])
+  @@map("rh_declaracoes_emitidas")
 }

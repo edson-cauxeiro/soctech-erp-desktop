@@ -76,6 +76,8 @@ const criarAusenciaSchema = z.object({
   dataFim: z.string().min(1, 'Data fim obrigatória.'),
   dias: z.coerce.number().min(0.01, 'Dias deve ser maior que zero.'),
   estado: z.enum(['PENDENTE', 'APROVADO', 'REJEITADO', 'CANCELADO']).default('PENDENTE'),
+  motivo: z.string().optional(),
+  justificativoPath: z.string().optional(),
 });
 
 type AusenciaFormData = z.infer<typeof criarAusenciaSchema>;
@@ -87,6 +89,8 @@ const defaultAusenciaValues: AusenciaFormData = {
   dataFim: '',
   dias: 1,
   estado: 'PENDENTE',
+  motivo: '',
+  justificativoPath: '',
 };
 
 const TAKE = 25;
@@ -159,8 +163,13 @@ export function RhAusenciasManager() {
   const handleSubmit = async (data: AusenciaFormData) => {
     setASubmeter(true);
     try {
+      const payload = {
+        ...data,
+        motivo: data.motivo?.trim() || null,
+        justificativoPath: data.justificativoPath?.trim() || null,
+      };
       if (editando) {
-        const resp = await rhApi.ausencias.atualizar({ ...data, id: editando.id });
+        const resp = await rhApi.ausencias.atualizar({ ...payload, id: editando.id });
         if (resp.success) {
           toast.success('Ausência atualizada.');
           setDialogAberto(false);
@@ -168,7 +177,7 @@ export function RhAusenciasManager() {
           void carregarAusencias();
         } else toast.error('Erro ao atualizar', { description: resp.error?.message });
       } else {
-        const resp = await rhApi.ausencias.criar(data);
+        const resp = await rhApi.ausencias.criar(payload);
         if (resp.success) {
           toast.success('Ausência criada.');
           setDialogAberto(false);
@@ -184,7 +193,7 @@ export function RhAusenciasManager() {
 
   const abrirParaCriar = () => {
     setEditando(null);
-    form.reset({ estado: 'PENDENTE' });
+    form.reset({ ...defaultAusenciaValues, estado: 'PENDENTE' });
     setDialogAberto(true);
   };
 
@@ -197,6 +206,8 @@ export function RhAusenciasManager() {
       dataFim: typeof a.dataFim === 'string' ? a.dataFim.slice(0, 10) : format(a.dataFim, 'yyyy-MM-dd'),
       dias: a.dias,
       estado: a.estado,
+      motivo: a.motivo ?? '',
+      justificativoPath: a.justificativoPath ?? '',
     });
     setDialogAberto(true);
   };
@@ -373,6 +384,7 @@ export function RhAusenciasManager() {
                   <TableHead className="w-[140px]">Início</TableHead>
                   <TableHead className="w-[140px]">Fim</TableHead>
                   <TableHead className="w-[80px] text-right">Dias</TableHead>
+                  <TableHead className="w-[130px]">Justificativo</TableHead>
                   <TableHead className="w-[120px]">Estado</TableHead>
                   <TableHead className="w-[160px] text-right">Ações</TableHead>
                 </TableRow>
@@ -393,11 +405,25 @@ export function RhAusenciasManager() {
                 ) : (
                   pagina.items.map((a) => (
                     <TableRow key={a.id}>
-                      <TableCell>{getFuncionarioNome(a.funcionarioId)}</TableCell>
+                      <TableCell>
+                        <div>{getFuncionarioNome(a.funcionarioId)}</div>
+                        {a.motivo ? <div className="text-xs text-muted-foreground truncate max-w-[260px]" title={a.motivo}>Motivo: {a.motivo}</div> : null}
+                      </TableCell>
                       <TableCell>{getTipoDescricao(a.tipoId)}</TableCell>
                       <TableCell>{formatDataBr(a.dataInicio)}</TableCell>
                       <TableCell>{formatDataBr(a.dataFim)}</TableCell>
                       <TableCell className="text-right font-mono text-sm">{Number(a.dias).toFixed(2)}</TableCell>
+                      <TableCell>
+                        <span
+                          className={cn(
+                            'inline-flex items-center px-2 py-1 rounded-full text-xs font-medium',
+                            a.justificativoPath ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-700'
+                          )}
+                          title={a.justificativoPath ?? undefined}
+                        >
+                          {a.justificativoPath ? 'Com justificativo' : 'Sem justificativo'}
+                        </span>
+                      </TableCell>
                       <TableCell>
                         <span className={cn('inline-flex items-center px-2 py-1 rounded-full text-xs font-medium', ESTADO_BADGE[a.estado])}>
                           {ESTADO_LABEL[a.estado]}
