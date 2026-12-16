@@ -51,7 +51,6 @@ type Tab =
   | "geral"
   | "funcionarios"
   | "alteracoes-mensais"
-  | "salarios"
   | "simulacao"
   | "processamentos"
   | "recibos"
@@ -76,7 +75,6 @@ const ROTULO: Record<Tab, string> = {
   geral: "Geral",
   funcionarios: "Funcionários",
   "alteracoes-mensais": "Alterações Mensais",
-  salarios: "Salários e Honorários",
   simulacao: "Simulação",
   processamentos: "Processamentos",
   recibos: "Recibos",
@@ -135,7 +133,7 @@ function RemuneracoesWrapper() {
 }
 
 export default function RhPage() {
-  const [tab, setTab] = useState<Tab>("salarios");
+  const [tab, setTab] = useState<Tab>("geral");
 
   return (
     <ErpShell
@@ -243,29 +241,11 @@ export default function RhPage() {
               onClick: () => setTab("recrutamento"),
               tabKey: "recrutamento",
             },
-            {
-              label: "Configuração",
-              icon: <Settings2 className="w-5 h-5" />,
-              onClick: () => setTab("configuracao"),
-              tabKey: "configuracao",
-            },
-            {
-              label: "Auditoria",
-              icon: <History className="w-5 h-5" />,
-              onClick: () => setTab("auditoria"),
-              tabKey: "auditoria",
-            },
           ],
         },
         {
-          label: "Salários",
+          label: "Processamento",
           actions: [
-            {
-              label: "Salários",
-              icon: <Calculator className="w-5 h-5" />,
-              onClick: () => setTab("salarios"),
-              tabKey: "salarios",
-            },
             {
               label: "Simulação",
               icon: <Calculator className="w-5 h-5" />,
@@ -292,13 +272,29 @@ export default function RhPage() {
             },
           ],
         },
+        {
+          label: "Sistema",
+          actions: [
+            {
+              label: "Configuração",
+              icon: <Settings2 className="w-5 h-5" />,
+              onClick: () => setTab("configuracao"),
+              tabKey: "configuracao",
+            },
+            {
+              label: "Auditoria",
+              icon: <History className="w-5 h-5" />,
+              onClick: () => setTab("auditoria"),
+              tabKey: "auditoria",
+            },
+          ],
+        },
       ]}
     >
       {tab === "geral" && <RhGeralDashboard />}
       {tab === "funcionarios" && <RhFuncionariosManager />}
       {tab === "alteracoes-mensais" && <RhAlteracoesMensaisManager />}
-      {tab === "salarios" && <div className="h-full">Salários (placeholder)</div>}
-      {tab === "simulacao" && <div className="h-full">Simulação (placeholder)</div>}
+      {tab === "simulacao" && <RhProcessamentoManager />}
       {tab === "processamentos" && <RhProcessamentoManager />}
       {tab === "recibos" && <RhRecibosManager />}
       {tab === "pagamentos" && <RhPagamentosManager />}
