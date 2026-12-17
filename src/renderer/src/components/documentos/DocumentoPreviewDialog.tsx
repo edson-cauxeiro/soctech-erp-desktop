@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -6,7 +6,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Printer, Download, Loader2 } from 'lucide-react';
+import { Printer, Download, Loader2, ExternalLink } from 'lucide-react';
 import { DocumentoPrintModel, DocumentoRhPrintModel } from './documento-print.types';
 import { DocumentoA4 } from './DocumentoA4';
 import { DocumentoRhA4 } from './DocumentoRhA4';
@@ -108,6 +108,49 @@ const DOCUMENTOS_PRINT_CSS = `
 }
 `;
 
+// CSS completo para a janela de impressão (inclui estilos de ecrã + @media print)
+const PRINT_WINDOW_CSS = `
+${DOCUMENTOS_PRINT_CSS}
+
+/* Estilos de ecrã para a janela de impressão */
+.a4-document-page {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 14mm 16mm;
+  margin: 0 auto;
+  background-color: #ffffff;
+  color: #1a1f2c;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.watermark-anulado {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-30deg);
+  font-size: 5rem;
+  font-weight: 800;
+  color: rgba(239, 68, 68, 0.18);
+  border: 8px solid rgba(239, 68, 68, 0.25);
+  padding: 10px 40px;
+  border-radius: 12px;
+  text-transform: uppercase;
+  pointer-events: none;
+  user-select: none;
+  z-index: 5;
+}
+
+/* Resto dos estilos do documento-print.css para ecrã */
+.a4-document-page { width: 210mm; min-height: 297mm; padding: 14mm 16mm; margin: 0 auto; background-color: #ffffff; color: #1a1f2c; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-sizing: border-box; position: relative; display: flex; flex-direction: column; }
+.watermark-anulado { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) rotate(-30deg); font-size: 5rem; font-weight: 800; color: rgba(239, 68, 68, 0.18); border: 8px solid rgba(239, 68, 68, 0.25); padding: 10px 40px; border-radius: 12px; text-transform: uppercase; pointer-events: none; user-select: none; z-index: 5; }
+.a4-document-batch > [data-document-print]:not(:last-child) { break-after: page; page-break-after: always; }
+.a4-document-container { box-shadow: none !important; margin: 0 !important; padding: 0 !important; max-width: 100% !important; width: 100% !important; overflow: visible !important; }
+`;
+
 interface DocumentoPreviewDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -126,6 +169,7 @@ export const DocumentoPreviewDialog: React.FC<DocumentoPreviewDialogProps> = ({
   onAfterPrint,
 }) => {
   const [isExporting, setIsExporting] = useState(false);
+  const printWindowRef = useRef<Window | null>(null);
 
   const listaRh = documentosRh && documentosRh.length > 0 ? documentosRh : documentoRh ? [documentoRh] : [];
   if (!documento && listaRh.length === 0) return null;
@@ -142,10 +186,63 @@ export const DocumentoPreviewDialog: React.FC<DocumentoPreviewDialogProps> = ({
       ? `${listaRh[0].tipoDocumento}_${listaRh[0].numero}`
       : `${listaRh[0].tipoDocumento}_LOTE_${listaRh.length}`;
 
+  // Função para abrir janela de impressão dedicada
   const handlePrint = () => {
-    window.print();
+    const documentRoot = document.querySelector('[data-document-print-root]');
+    if (!documentRoot) {
+      toast.error('Conteúdo do documento não encontrado para impressão.');
+      return;
+    }
+
+    const printHtml = `<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+  <meta charset="utf-8" />
+  <style>
+${PRINT_WINDOW_CSS}
+  </style>
+</head>
+<body>
+${documentRoot.outerHTML}
+</body>
+</html>`;
+
+    // Abre janela de impressão
+    const printWindow = window.open('', '_blank', 'width=900,height=700,scrollbars=yes,resizable=yes');
+    if (!printWindow) {
+      toast.error('Bloqueador de pop-ups impediu a abertura da janela de impressão. Permita pop-ups para este site.');
+      return;
+    }
+
+    printWindow.document.write(printHtml);
+    printWindow.document.close();
+
+    // Aguarda carregar e imprime
+    printWindow.onload = () => {
+      printWindow.focus();
+      setTimeout(() => {
+        printWindow.print();
+        onAfterPrint?.();
+      }, 300);
+    };
+
+    // Limpa referência quando janela fecha
+    printWindow.onbeforeunload = () => {
+      printWindowRef.current = null;
+    };
+    printWindowRef.current = printWindow;
+
     onAfterPrint?.();
   };
+
+  // Fecha janela de impressão se dialog fechar
+  useEffect(() => {
+    return () => {
+      if (printWindowRef.current && !printWindowRef.current.closed) {
+        printWindowRef.current.close();
+      }
+    };
+  }, []);
 
   const handleExportPdf = async () => {
     setIsExporting(true);
@@ -158,7 +255,7 @@ export const DocumentoPreviewDialog: React.FC<DocumentoPreviewDialogProps> = ({
         toast.error('Conteúdo do documento não encontrado para exportação.');
         return;
       }
-      
+
       // Inclui o CSS inline no HTML para exportação correta
       const documentContent = documentRoot.outerHTML;
       const documentoHtml = `<!DOCTYPE html>
@@ -214,6 +311,39 @@ ${documentContent}
             >
               <Printer className="w-4 h-4 text-slate-600" />
               <span>Imprimir</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const documentRoot = document.querySelector('[data-document-print-root]');
+                if (documentRoot) {
+                  const printHtml = `<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+  <meta charset="utf-8" />
+  <style>
+${PRINT_WINDOW_CSS}
+  </style>
+</head>
+<body>
+${documentRoot.outerHTML}
+</body>
+</html>`;
+                  const printWindow = window.open('', '_blank', 'width=900,height=700,scrollbars=yes,resizable=yes');
+                  if (printWindow) {
+                    printWindow.document.write(printHtml);
+                    printWindow.document.close();
+                    printWindow.onload = () => { printWindow.focus(); setTimeout(() => printWindow.print(), 300); };
+                  } else {
+                    toast.error('Bloqueador de pop-ups impediu a abertura da janela de impressão.');
+                  }
+                }
+              }}
+              className="flex items-center gap-1.5"
+            >
+              <ExternalLink className="w-4 h-4 text-slate-600" />
+              <span>Janela de Impressão</span>
             </Button>
             <Button
               size="sm"
