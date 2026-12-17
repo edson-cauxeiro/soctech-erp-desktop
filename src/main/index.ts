@@ -60,12 +60,14 @@ function createWindow(): void {
     // URLs externas (http/https) abrem no browser do sistema.
     // blob: URLs (usados para pré-visualizar PDFs de recibos) são permitidos
     // para abrir numa nova janela do Electron.
+    // about:blank (usado para janelas de impressão) também é permitido.
     if (/^https?:\/\//i.test(details.url)) {
       void shell.openExternal(details.url).catch(() => undefined);
       return { action: 'deny' };
     }
-    if (/^blob:/i.test(details.url)) {
-      // Permite abrir blob URLs numa nova janela do Electron (ex: PDFs de recibos)
+    if (/^blob:/i.test(details.url) || /^about:blank/i.test(details.url)) {
+      // Permite abrir blob URLs (PDFs de recibos) e about:blank (janelas de impressão)
+      // numa nova janela do Electron.
       return { action: 'allow' };
     }
     return { action: 'deny' };
