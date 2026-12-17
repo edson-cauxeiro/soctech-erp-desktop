@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -641,6 +641,52 @@ export const DocumentoPreviewDialog: React.FC<DocumentoPreviewDialogProps> = ({
     };
   }, []);
 
+  const openPrintWindow = useCallback(() => {
+    const documentRoot = document.querySelector('[data-document-print-root]');
+    if (!documentRoot) {
+      toast.error('Conteúdo do documento não encontrado para impressão.');
+      return;
+    }
+
+    // window.open MUST be called synchronously in the click handler
+    const printWindow = window.open('', '_blank', 'width=900,height=700,scrollbars=yes,resizable=yes');
+    if (!printWindow) {
+      toast.error('Bloqueador de pop-ups impediu a abertura da janela de impressão. Permita pop-ups para este site.');
+      return;
+    }
+
+    const printHtml = `<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+  <meta charset="utf-8" />
+  <style>
+${DOCUMENTOS_BASE_CSS}
+  </style>
+</head>
+<body>
+${documentRoot.outerHTML}
+</body>
+</html>`;
+
+    printWindow.document.write(printHtml);
+    printWindow.document.close();
+
+    printWindow.onload = () => {
+      printWindow.focus();
+      setTimeout(() => {
+        printWindow.print();
+        onAfterPrint?.();
+      }, 300);
+    };
+
+    printWindow.onbeforeunload = () => {
+      printWindowRef.current = null;
+    };
+    printWindowRef.current = printWindow;
+
+    onAfterPrint?.();
+  }, []);
+
   const handleExportPdf = async () => {
     setIsExporting(true);
     try {
@@ -726,44 +772,7 @@ ${documentContent}
             <Button
               variant="outline"
               size="sm"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const documentRoot = document.querySelector('[data-document-print-root]');
-                if (!documentRoot) {
-                  toast.error('Conteúdo do documento não encontrado para impressão.');
-                  return;
-                }
-                const printWindow = window.open('', '_blank', 'width=900,height=700,scrollbars=yes,resizable=yes');
-                if (!printWindow) {
-                  toast.error('Bloqueador de pop-ups impediu a abertura da janela de impressão. Permita pop-ups para este site.');
-                  return;
-                }
-                printWindow.document.write(`<!DOCTYPE html>
-<html lang="pt-AO">
-<head>
-  <meta charset="utf-8" />
-  <style>
-${DOCUMENTOS_BASE_CSS}
-  </style>
-</head>
-<body>
-${document.querySelector('[data-document-print-root]')?.outerHTML || ''}
-</body>
-</html>`);
-                printWindow.onload = () => {
-                  printWindow.focus();
-                  setTimeout(() => {
-                    printWindow.print();
-                    onAfterPrint?.();
-                  }, 300);
-                };
-                printWindow.onbeforeunload = () => {
-                  printWindowRef.current = null;
-                };
-                printWindowRef.current = printWindow;
-                onAfterPrint?.();
-              }}
+              onClick={openPrintWindow}
               className="flex items-center gap-1.5"
             >
               <Printer className="w-4 h-4 text-slate-600" />
