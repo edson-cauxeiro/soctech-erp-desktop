@@ -12,6 +12,102 @@ import { DocumentoA4 } from './DocumentoA4';
 import { DocumentoRhA4 } from './DocumentoRhA4';
 import { toast } from 'sonner';
 
+// CSS inlined for PDF export - must match src/renderer/src/styles/documentos-print.css
+const DOCUMENTOS_PRINT_CSS = `
+/**
+ * @file documentos-print.css
+ * @description Estilos para visualização de documentos A4 e impressão limpa / exportação PDF no DoraERP.
+ */
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  body {
+    background: transparent !important;
+    color: #000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  /* Isola a folha do documento: o resto do shell ERP não é impresso. */
+  body * {
+    visibility: hidden;
+  }
+
+  [data-document-print-root],
+  [data-document-print-root] *,
+  [data-document-print],
+  [data-document-print] * {
+    visibility: visible;
+  }
+
+  [data-document-print-root] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    display: block !important;
+  }
+
+  [data-document-print] {
+    position: relative;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 auto !important;
+  }
+
+  .a4-document-batch > [data-document-print]:not(:last-child) {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .a4-document-container {
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+}
+
+.a4-document-page {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 14mm 16mm;
+  margin: 0 auto;
+  background-color: #ffffff;
+  color: #1a1f2c;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.watermark-anulado {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-30deg);
+  font-size: 5rem;
+  font-weight: 800;
+  color: rgba(239, 68, 68, 0.18);
+  border: 8px solid rgba(239, 68, 68, 0.25);
+  padding: 10px 40px;
+  border-radius: 12px;
+  text-transform: uppercase;
+  pointer-events: none;
+  user-select: none;
+  z-index: 5;
+}
+`;
+
 interface DocumentoPreviewDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -55,20 +151,34 @@ export const DocumentoPreviewDialog: React.FC<DocumentoPreviewDialogProps> = ({
     setIsExporting(true);
     try {
       const filename = `${suggestedBase.replace(/[/\\?%*:|"<>]/g, '_')}.pdf`;
-      
+
       // Captura o HTML do documento (sem a barra de ações do dialog)
       const documentRoot = document.querySelector('[data-document-print-root]');
       if (!documentRoot) {
         toast.error('Conteúdo do documento não encontrado para exportação.');
         return;
       }
-      const documentoHtml = documentRoot.outerHTML;
       
+      // Inclui o CSS inline no HTML para exportação correta
+      const documentContent = documentRoot.outerHTML;
+      const documentoHtml = `<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+  <meta charset="utf-8" />
+  <style>
+${DOCUMENTOS_PRINT_CSS}
+  </style>
+</head>
+<body>
+${documentContent}
+</body>
+</html>`;
+
       const res = await window.api.documentoPrint.exportPdf({ 
         suggestedFilename: filename,
         documentoHtml 
       });
-      
+
       if (res.success) {
         if (res.data.canceled) return;
         if (res.data.filePath) {
