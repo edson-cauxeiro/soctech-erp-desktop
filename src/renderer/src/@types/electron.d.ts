@@ -4787,7 +4787,7 @@ export interface ErpApi {
     >;
   };
   documentoPrint: {
-    exportPdf: (options: { suggestedFilename: string }) => Promise<IpcResponse<{ success: boolean; canceled?: boolean; filePath?: string }>>;
+    exportPdf: (options: { suggestedFilename: string; documentoHtml?: string }) => Promise<IpcResponse<{ success: boolean; canceled?: boolean; filePath?: string }>>;
   };
   licensing: {
     getStatus: () => Promise<IpcResponse<LicenseStatusResult>>;

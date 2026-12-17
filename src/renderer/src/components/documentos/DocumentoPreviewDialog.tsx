@@ -55,7 +55,20 @@ export const DocumentoPreviewDialog: React.FC<DocumentoPreviewDialogProps> = ({
     setIsExporting(true);
     try {
       const filename = `${suggestedBase.replace(/[/\\?%*:|"<>]/g, '_')}.pdf`;
-      const res = await window.api.documentoPrint.exportPdf({ suggestedFilename: filename });
+      
+      // Captura o HTML do documento (sem a barra de ações do dialog)
+      const documentRoot = document.querySelector('[data-document-print-root]');
+      if (!documentRoot) {
+        toast.error('Conteúdo do documento não encontrado para exportação.');
+        return;
+      }
+      const documentoHtml = documentRoot.outerHTML;
+      
+      const res = await window.api.documentoPrint.exportPdf({ 
+        suggestedFilename: filename,
+        documentoHtml 
+      });
+      
       if (res.success) {
         if (res.data.canceled) return;
         if (res.data.filePath) {
