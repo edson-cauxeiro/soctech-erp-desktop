@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -641,7 +641,9 @@ export const DocumentoPreviewDialog: React.FC<DocumentoPreviewDialogProps> = ({
     };
   }, []);
 
-  const openPrintWindow = useCallback(() => {
+  // openPrintWindow defined as regular function (not useCallback) to ensure
+  // window.open is called directly in the click handler without any wrapper
+  const openPrintWindow = () => {
     const documentRoot = document.querySelector('[data-document-print-root]');
     if (!documentRoot) {
       toast.error('Conteúdo do documento não encontrado para impressão.');
@@ -685,7 +687,7 @@ ${documentRoot.outerHTML}
     printWindowRef.current = printWindow;
 
     onAfterPrint?.();
-  }, []);
+  };
 
   const handleExportPdf = async () => {
     setIsExporting(true);
