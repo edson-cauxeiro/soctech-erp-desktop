@@ -6,7 +6,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Printer, Download, Loader2, ExternalLink } from 'lucide-react';
+import { Printer, Download, Loader2 } from 'lucide-react';
 import { DocumentoPrintModel, DocumentoRhPrintModel } from './documento-print.types';
 import { DocumentoA4 } from './DocumentoA4';
 import { DocumentoRhA4 } from './DocumentoRhA4';
@@ -632,94 +632,6 @@ export const DocumentoPreviewDialog: React.FC<DocumentoPreviewDialogProps> = ({
           : `${listaRh[0].tipoDocumento}_LOTE_${listaRh.length}`)
       : 'documento';
 
-  // Função para abrir janela de impressão dedicada - DEVE ser síncrona no click handler
-  const openPrintWindow = () => {
-    const documentRoot = document.querySelector('[data-document-print-root]');
-    if (!documentRoot) {
-      toast.error('Conteúdo do documento não encontrado para impressão.');
-      return null;
-    }
-
-    
-
-    // Abre janela de impressão IMEDIATAMENTE (síncrono no click handler)
-    const printWindow = window.open('', '_blank', 'width=900,height=700,scrollbars=yes,resizable=yes');
-    if (!printWindow) {
-      toast.error('Bloqueador de pop-ups impediu a abertura da janela de impressão. Permita pop-ups para este site.');
-      return null;
-    }
-
-    printWindow.document.write(`<!DOCTYPE html>
-<html lang="pt-AO">
-<head>
-  <meta charset="utf-8" />
-  <style>
-${DOCUMENTOS_BASE_CSS}
-  </style>
-</head>
-<body>
-${documentRoot.outerHTML}
-</body>
-</html>`);
-
-    // Aguarda carregar e imprime
-    printWindow.onload = () => {
-      printWindow.focus();
-      setTimeout(() => {
-        printWindow.print();
-        onAfterPrint?.();
-      }, 300);
-    };
-
-    // Limpa referência quando janela fecha
-    printWindow.onbeforeunload = () => {
-      printWindowRef.current = null;
-    };
-    printWindowRef.current = printWindow;
-
-    onAfterPrint?.();
-    return printWindow;
-  };
-
-  // Função para abrir janela de impressão sem imprimir automaticamente
-  const openPrintPreviewWindow = () => {
-    const documentRoot = document.querySelector('[data-document-print-root]');
-    if (!documentRoot) {
-      toast.error('Conteúdo do documento não encontrado para impressão.');
-      return;
-    }
-
-    
-
-    const printWindow = window.open('', '_blank', 'width=900,height=700,scrollbars=yes,resizable=yes');
-    if (!printWindow) {
-      toast.error('Bloqueador de pop-ups impediu a abertura da janela de impressão. Permita pop-ups para este site.');
-      return;
-    }
-
-    printWindow.document.write(`<!DOCTYPE html>
-<html lang="pt-AO">
-<head>
-  <meta charset="utf-8" />
-  <style>
-${DOCUMENTOS_BASE_CSS}
-  </style>
-</head>
-<body>
-${documentRoot.outerHTML}
-</body>
-</html>`);
-
-    printWindow.onload = () => {
-      printWindow.focus();
-    };
-
-    printWindow.onbeforeunload = () => {
-      printWindowRef.current = null;
-    };
-    printWindowRef.current = printWindow;
-  };
-
   // Fecha janela de impressão se dialog fechar
   useEffect(() => {
     return () => {
@@ -814,20 +726,48 @@ ${documentContent}
             <Button
               variant="outline"
               size="sm"
-              onClick={openPrintWindow}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const documentRoot = document.querySelector('[data-document-print-root]');
+                if (!documentRoot) {
+                  toast.error('Conteúdo do documento não encontrado para impressão.');
+                  return;
+                }
+                const printWindow = window.open('', '_blank', 'width=900,height=700,scrollbars=yes,resizable=yes');
+                if (!printWindow) {
+                  toast.error('Bloqueador de pop-ups impediu a abertura da janela de impressão. Permita pop-ups para este site.');
+                  return;
+                }
+                printWindow.document.write(`<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+  <meta charset="utf-8" />
+  <style>
+${DOCUMENTOS_BASE_CSS}
+  </style>
+</head>
+<body>
+${document.querySelector('[data-document-print-root]')?.outerHTML || ''}
+</body>
+</html>`);
+                printWindow.onload = () => {
+                  printWindow.focus();
+                  setTimeout(() => {
+                    printWindow.print();
+                    onAfterPrint?.();
+                  }, 300);
+                };
+                printWindow.onbeforeunload = () => {
+                  printWindowRef.current = null;
+                };
+                printWindowRef.current = printWindow;
+                onAfterPrint?.();
+              }}
               className="flex items-center gap-1.5"
             >
               <Printer className="w-4 h-4 text-slate-600" />
               <span>Imprimir</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={openPrintPreviewWindow}
-              className="flex items-center gap-1.5"
-            >
-              <ExternalLink className="w-4 h-4 text-slate-600" />
-              <span>Janela de Impressão</span>
             </Button>
             <Button
               size="sm"
