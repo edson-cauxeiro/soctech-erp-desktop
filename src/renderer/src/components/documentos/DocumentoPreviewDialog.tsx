@@ -172,19 +172,23 @@ export const DocumentoPreviewDialog: React.FC<DocumentoPreviewDialogProps> = ({
   const printWindowRef = useRef<Window | null>(null);
 
   const listaRh = documentosRh && documentosRh.length > 0 ? documentosRh : documentoRh ? [documentoRh] : [];
-  if (!documento && listaRh.length === 0) return null;
+  const hasDocument = !!documento || listaRh.length > 0;
 
-  const titulo = documento
-    ? `${documento.tituloDocumento} (${documento.numero})`
-    : listaRh.length === 1
-      ? `${listaRh[0].tituloDocumento} (${listaRh[0].numero})`
-      : `${listaRh[0].tituloDocumento} (${listaRh.length} documentos)`;
+  const titulo = hasDocument
+    ? (documento
+        ? `${documento.tituloDocumento} (${documento.numero})`
+        : listaRh.length === 1
+          ? `${listaRh[0].tituloDocumento} (${listaRh[0].numero})`
+          : `${listaRh[0].tituloDocumento} (${listaRh.length} documentos)`)
+      : 'A carregar...';
 
-  const suggestedBase = documento
-    ? `${documento.tipoDocumento}_${documento.numero}`
-    : listaRh.length === 1
-      ? `${listaRh[0].tipoDocumento}_${listaRh[0].numero}`
-      : `${listaRh[0].tipoDocumento}_LOTE_${listaRh.length}`;
+  const suggestedBase = hasDocument
+    ? (documento
+        ? `${documento.tipoDocumento}_${documento.numero}`
+        : listaRh.length === 1
+          ? `${listaRh[0].tipoDocumento}_${listaRh[0].numero}`
+          : `${listaRh[0].tipoDocumento}_LOTE_${listaRh.length}`)
+      : 'documento';
 
   // Função para abrir janela de impressão dedicada
   const handlePrint = () => {
@@ -291,6 +295,29 @@ ${documentContent}
       setIsExporting(false);
     }
   };
+
+  // Mostra estado de carregamento se não há documento ainda
+  if (!hasDocument) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-5xl max-h-[92vh] flex flex-col p-0 overflow-hidden bg-slate-100">
+          <DialogHeader className="p-4 bg-white border-b border-slate-200 flex flex-row items-center justify-between no-print">
+            <div>
+              <DialogTitle className="text-base font-bold text-slate-900">
+                Visualização de Documento
+              </DialogTitle>
+            </div>
+          </DialogHeader>
+          <div className="flex-1 flex items-center justify-center">
+            <div className="flex flex-col items-center gap-4 text-slate-600">
+              <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
+              <span className="text-sm font-medium">A carregar documento...</span>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
