@@ -462,6 +462,16 @@ export class ReciboService {
       0
     );
 
+    const impressoesAnteriores = await (this.prisma as any).auditLog.count({
+      where: {
+        entidade: 'ReciboVenda',
+        entidadeId: id,
+        acao: 'imprimir',
+        arquivado: false,
+      },
+    });
+    const via = impressoesAnteriores > 0 ? '2.ª via' : 'Original';
+
     return {
       tipoDocumento: 'RC' as const,
       tituloDocumento: 'RECIBO DE VENDA',
@@ -475,6 +485,7 @@ export class ReciboService {
       hashAssinatura: null,
       qrPayload: null,
       qrDataUrl: null,
+      via,
       emissor: {
         nome: empresa.nome,
         nif: empresa.nif,

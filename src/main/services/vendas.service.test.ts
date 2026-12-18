@@ -51,6 +51,10 @@ describe('VendasService', () => {
       movimentoStock: {
         create: vi.fn(),
       },
+      auditLog: {
+        count: vi.fn().mockResolvedValue(0),
+        create: vi.fn(),
+      },
       $transaction: vi.fn((cb) => cb(mockPrisma)),
     };
 
@@ -424,6 +428,33 @@ describe('VendasService', () => {
         })
       );
       expect(printDto.qrDataUrl).toMatch(/^data:image\/png;base64,/);
+      expect(printDto.via).toBe('Original');
+    });
+
+    it('deve marcar como 2.ª via quando já houve impressão anterior', async () => {
+      mockPrisma.auditLog.count.mockResolvedValue(1);
+      mockPrisma.faturaVenda.findUnique.mockResolvedValue({
+        id: 'fat-1',
+        empresaId: 'emp-1',
+        numero: 'FT 2026/0001',
+        serie: '2026',
+        tipo: 'fatura',
+        estadoDocumento: 'emitido',
+        dataEmissao: new Date('2026-09-23'),
+        dataVencimento: new Date('2026-10-23'),
+        clienteNome: 'Cliente Teste',
+        clienteNif: '999999999',
+        clienteEndereco: 'Luanda',
+        totalIliquido: 100,
+        totalIva: 14,
+        totalLiquido: 114,
+        empresa: { id: 'emp-1', nome: 'Dora ERP Lda', nif: '5417188817', endereco: 'Luanda', pais: 'AO', moedaBase: 'AOA' },
+        linhas: [{ artigoId: 'art-1', artigoCodigo: 'PROD-1', artigoDescricao: 'Item 1', artigoUnidade: 'UN', quantidade: 1, precoUnitario: 100, desconto: 0, taxaIva: 14, totalLinha: 114 }],
+        imputacoesRecibo: [],
+      });
+
+      const printDto = await service.getDocumentoImprimivel('fat-1');
+      expect(printDto.via).toBe('2.ª via');
     });
 
     it('deve imprimir só a conta liquidada quando é fatura-recibo', async () => {

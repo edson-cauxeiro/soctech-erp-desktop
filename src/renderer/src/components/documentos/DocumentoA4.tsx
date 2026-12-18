@@ -79,6 +79,11 @@ export const DocumentoA4: React.FC<DocumentoA4Props> = ({ documento }) => {
           <div className="inline-block bg-slate-900 text-white px-3 py-1 rounded text-sm font-bold uppercase tracking-wide">
             {documento.tituloDocumento}
           </div>
+          {documento.via && (
+            <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+              {documento.via}
+            </div>
+          )}
           <div className="mt-2 text-sm font-bold text-slate-950">{documento.numero}</div>
           <div className="text-slate-600 mt-1 space-y-0.5">
             <div>

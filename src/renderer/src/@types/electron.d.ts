@@ -2180,6 +2180,8 @@ export interface DocumentoPrintDto {
   hashAssinatura?: string | null;
   qrPayload?: string | null;
   qrDataUrl?: string | null;
+  /** "Original" na 1.ª emissão/impressão; "2.ª via" em reimpressões (art. 7.º). */
+  via?: 'Original' | '2.ª via' | string;
   emissor: {
     nome: string;
     nif: string;

@@ -51,6 +51,10 @@ describe('ReciboService', () => {
         create: vi.fn().mockResolvedValue({ id: 'm-1' }),
         update: vi.fn(),
       },
+      auditLog: {
+        count: vi.fn().mockResolvedValue(0),
+        create: vi.fn(),
+      },
       $transaction: vi.fn((cb) => cb(mockPrisma)),
     };
 

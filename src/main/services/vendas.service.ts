@@ -560,6 +560,16 @@ export class VendasService {
         ? await contaDoDocumento((fatura as any).contaBancariaId, this.prisma)
         : await contasAtivasDaEmpresa((fatura as any).empresaId, this.prisma);
 
+    const impressoesAnteriores = await (this.prisma as any).auditLog.count({
+      where: {
+        entidade: 'FaturaVenda',
+        entidadeId: id,
+        acao: 'imprimir',
+        arquivado: false,
+      },
+    });
+    const via = impressoesAnteriores > 0 ? '2.ª via' : 'Original';
+
     return {
       tipoDocumento: tipoDoc,
       tituloDocumento: tituloMap[tipoDoc] || 'FATURA',
@@ -573,6 +583,7 @@ export class VendasService {
       hashAssinatura: fatura.hashAssinatura,
       qrPayload,
       qrDataUrl,
+      via,
       emissor: {
         nome: empresa.nome,
         nif: empresa.nif,
