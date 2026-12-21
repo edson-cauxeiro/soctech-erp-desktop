@@ -75,7 +75,7 @@ const ROTULO: Record<Tab, string> = {
   iva: "Apuramento de IVA",
   resultados: "Resultados e fecho anual",
   demonstracoes: "Demonstrações financeiras",
-  relatorios: "Relatórios e Contas",
+  relatorios: "Balancetes",
 };
 
 const ABAS_CONTABILIDADE: Tab[] = [
@@ -180,7 +180,7 @@ export default function FinancasPage() {
               tabKey: "conta",
             },
             {
-              label: "Relatórios e Contas",
+              label: "Balancetes",
               icon: <Calculator className="w-5 h-5" />,
               onClick: () => setTab("relatorios"),
               tabKey: "relatorios",
