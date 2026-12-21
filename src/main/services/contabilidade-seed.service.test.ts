@@ -37,6 +37,10 @@ describe('ContabilidadeSeedService', () => {
         findMany: vi.fn(),
         createMany: vi.fn(),
       },
+      estruturaRelatorio: {
+        count: vi.fn(),
+        create: vi.fn(),
+      },
     };
     service = new ContabilidadeSeedService(mockPrisma);
   });
@@ -228,8 +232,9 @@ describe('ContabilidadeSeedService', () => {
     });
 
     it('devolve total 3 e não cria estruturas quando já existem', async () => {
-      mockPrisma.estruturaRelatorio = { count: vi.fn().mockResolvedValue(2) };
+      mockPrisma.estruturaRelatorio.count.mockResolvedValue(2);
       await expect(service.semearEstruturasPadrao('emp-1')).resolves.toEqual({ criadas: 0, total: 3 });
+      expect(mockPrisma.estruturaRelatorio.create).not.toHaveBeenCalled();
     });
   });
 });

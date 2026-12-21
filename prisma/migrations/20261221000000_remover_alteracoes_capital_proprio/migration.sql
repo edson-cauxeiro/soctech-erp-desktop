@@ -1,6 +1,6 @@
--- O PostgreSQL não suporta DROP VALUE em enums: recriamos o tipo com os três
--- valores restantes. As FKs eliminam em cascata as linhas e contas das
--- estruturas apagadas antes da troca de tipo.
+-- A versão de PostgreSQL usada não aceita ALTER TYPE ... DROP VALUE: recriamos
+-- o tipo com os três valores restantes. As FKs eliminam em cascata as linhas e
+-- contas das estruturas apagadas antes da troca de tipo.
 BEGIN;
 
 DELETE FROM "estruturas_relatorio" WHERE "tipo" = 'alteracoesCapitalProprio';

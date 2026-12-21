@@ -455,13 +455,13 @@ function ListaEstruturas({
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-md bg-primary/10">
               {(() => {
-                const Icon = ICONES_TIPO[estrutura.tipo];
+                const Icon = ICONES_TIPO[estrutura.tipo] ?? FileText;
                 return <Icon className="w-5 h-5 text-primary" />;
               })()}
             </div>
             <div>
               <p className="font-medium">{estrutura.designacao}</p>
-              <p className="text-xs text-muted-foreground">{estrutura.codigo} · {ROTULO_TIPO[estrutura.tipo]} · {estrutura.linhas.length} linhas</p>
+              <p className="text-xs text-muted-foreground">{estrutura.codigo} · {ROTULO_TIPO[estrutura.tipo] ?? estrutura.tipo} · {estrutura.linhas.length} linhas</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -496,7 +496,9 @@ function EditorEstrutura({
 }) {
   const [codigo, setCodigo] = useState(estrutura?.codigo ?? '');
   const [designacao, setDesignacao] = useState(estrutura?.designacao ?? '');
-  const [tipo, setTipo] = useState<TipoEstruturaRelatorio>(estrutura?.tipo ?? 'balanco');
+  const [tipo, setTipo] = useState<TipoEstruturaRelatorio>(
+    estrutura && estrutura.tipo in ROTULO_TIPO ? estrutura.tipo : 'balanco'
+  );
   const [activa, setActiva] = useState(estrutura?.activa ?? true);
   const [linhas, setLinhas] = useState<LinhaEditor[]>(
     estrutura?.linhas.map((l) => ({
@@ -772,7 +774,7 @@ function VisualizadorDemonstracao({
       <div className="shrink-0 border-b border-border p-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-md bg-primary/10">
-            {(() => { const Icon = ICONES_TIPO[estrutura.tipo]; return <Icon className="w-5 h-5 text-primary" />; })()}
+            {(() => { const Icon = ICONES_TIPO[estrutura.tipo] ?? FileText; return <Icon className="w-5 h-5 text-primary" />; })()}
           </div>
           <div>
             <h2 className="font-semibold">{demonstracao.designacao}</h2>

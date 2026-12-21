@@ -55,10 +55,11 @@ test("o editor não oferece Alterações no capital próprio", async () => {
     .locator('[role="combobox"]');
   await tipo.click();
 
-  await expect(janela.getByRole("option")).toHaveCount(3, { timeout: TIMEOUT });
-  await expect(
-    janela.getByRole("option", { name: /Alterações no capital próprio/ })
-  ).toHaveCount(0);
+  // O SearchSelect não define role="listbox"; as opções vivem no mesmo
+  // contentor do combobox, por isso o scoped locator evita outro dropdown aberto.
+  const opcoes = tipo.locator("..").getByRole("option");
+  await expect(opcoes).toHaveCount(3, { timeout: TIMEOUT });
+  await expect(opcoes.filter({ hasText: /Alterações no capital próprio/ })).toHaveCount(0);
   await janela.getByRole("button", { name: "Voltar", exact: true }).click();
 });
 
