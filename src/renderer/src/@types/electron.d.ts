@@ -640,7 +640,7 @@ export interface ReabrirExercicioInput {
 
 // ─── Demonstrações ────────────────────────────────────────────────────────────
 
-export type TipoEstruturaRelatorio = 'balanco' | 'demonstracaoResultados' | 'fluxosCaixa' | 'alteracoesCapitalProprio';
+export type TipoEstruturaRelatorio = 'balanco' | 'demonstracaoResultados' | 'fluxosCaixa';
 export type TipoLinhaRelatorio = 'activo' | 'passivo' | 'capitalProprio' | 'proveito' | 'custo' | 'resultado' | 'subtotal' | 'total' | 'fluxo' | 'memo';
 export type OperacaoLinhaRelatorio = 'saldo' | 'debito' | 'credito' | 'creditoMenosDebito';
 
@@ -685,9 +685,6 @@ export interface LinhaDemonstracaoDto {
   tipo: TipoLinhaRelatorio;
   sinal: number;
   valor: string;
-  valorInicial?: string;
-  valorPeriodo?: string;
-  valorFinal?: string;
   filhos: LinhaDemonstracaoDto[];
 }
 

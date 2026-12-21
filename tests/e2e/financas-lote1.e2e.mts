@@ -42,6 +42,26 @@ test("a página de relatórios chama-se Balancetes", async () => {
   await expect(janela.getByText("Relatórios e Contas", { exact: true })).toHaveCount(0);
 });
 
+test("o editor não oferece Alterações no capital próprio", async () => {
+  await janela.getByRole("link", { name: "Finanças", exact: true }).click();
+  await janela.getByTestId("ribbon-tab-demonstracoes").click();
+  await janela.getByRole("button", { name: "Nova estrutura", exact: true }).click();
+
+  const tipo = janela
+    .locator("label")
+    .filter({ hasText: /^Tipo$/ })
+    .first()
+    .locator("..")
+    .locator('[role="combobox"]');
+  await tipo.click();
+
+  await expect(janela.getByRole("option")).toHaveCount(3, { timeout: TIMEOUT });
+  await expect(
+    janela.getByRole("option", { name: /Alterações no capital próprio/ })
+  ).toHaveCount(0);
+  await janela.getByRole("button", { name: "Voltar", exact: true }).click();
+});
+
 async function autenticar(pagina: Page): Promise<void> {
   await expect(pagina.locator("#utilizador")).toBeVisible({ timeout: TIMEOUT });
   await pagina.locator("#utilizador").fill(ADMIN.login);

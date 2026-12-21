@@ -44,14 +44,12 @@ const ICONES_TIPO: Record<TipoEstruturaRelatorio, React.ComponentType<{ classNam
   balanco: BarChart3,
   demonstracaoResultados: Calculator,
   fluxosCaixa: FileText,
-  alteracoesCapitalProprio: FolderOpen,
 };
 
 const ROTULO_TIPO: Record<TipoEstruturaRelatorio, string> = {
   balanco: 'Balanço',
   demonstracaoResultados: 'Demonstração de resultados',
   fluxosCaixa: 'Fluxos de caixa',
-  alteracoesCapitalProprio: 'Alterações no capital próprio',
 };
 
 const ROTULO_TIPO_LINHA: Record<string, string> = {
@@ -396,7 +394,7 @@ export function DemonstracoesManager() {
   return (
     <WorkspaceFrame
       title="Demonstrações financeiras"
-      description="Gere o Balanço, a Demonstração de resultados, os Fluxos de caixa e as Alterações no capital próprio a partir de estruturas configuráveis."
+      description="Gere o Balanço, a Demonstração de resultados e os Fluxos de caixa a partir de estruturas configuráveis."
       toolbar={toolbar}
     >
       {fase === 'lista' && <ListaEstruturas estruturas={estruturas} onSelecionar={handleSelecionarEstrutura} onEditar={handleEditarEstrutura} onRemover={handleRemoverEstrutura} />}
@@ -861,8 +859,8 @@ function LinhaDemonstracaoRow({ linha, nivel }: { linha: LinhaDemonstracaoDto; n
         </td>
         <td className="px-3 py-1.5">{linha.designacao}</td>
         <td className="px-3 py-1.5 text-muted-foreground">{ROTULO_TIPO_LINHA[linha.tipo] ?? linha.tipo}</td>
-        <td className="px-3 py-1.5 text-right tabular-nums" style={{ color: tomResultado(linha.valorFinal ?? linha.valor) === 'success' ? 'var(--success)' : tomResultado(linha.valorFinal ?? linha.valor) === 'danger' ? 'var(--destructive)' : 'inherit' }}>
-          {dinheiro(linha.valorFinal ?? linha.valor)}
+        <td className="px-3 py-1.5 text-right tabular-nums" style={{ color: tomResultado(linha.valor) === 'success' ? 'var(--success)' : tomResultado(linha.valor) === 'danger' ? 'var(--destructive)' : 'inherit' }}>
+          {dinheiro(linha.valor)}
         </td>
       </tr>
       {linha.filhos.map((filho) => (
