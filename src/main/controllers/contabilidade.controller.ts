@@ -124,7 +124,7 @@ function achatarLinhasDemonstracao(
       resultado.push({
         codigo: linha.codigo,
         designacao: `${'\u00a0'.repeat(Math.max(0, linha.nivel) * 2)}${linha.designacao}`,
-        valor: linha.valorFinal ?? linha.valor,
+        valor: linha.valor,
       });
       visitar(linha.filhos ?? []);
     }

@@ -354,7 +354,7 @@ export class ContabilidadeSeedService {
   }
 
   /**
-   * Cria as quatro demonstrações padrão, mapeando as contas por classe e tipo.
+   * Cria as três demonstrações padrão, mapeando as contas por classe e tipo.
    * O utilizador pode depois editar as linhas e as associações; o seed só corre
    * quando ainda não existe nenhuma estrutura para a empresa.
    */
@@ -364,7 +364,7 @@ export class ContabilidadeSeedService {
     await this.exigirEmpresa(empresaId);
 
     const existentes = await this.prisma.estruturaRelatorio.count({ where: { empresaId } });
-    const total = 4;
+    const total = 3;
     if (existentes > 0) return { criadas: 0, total };
 
     const contas = await this.prisma.contaContabil.findMany({
@@ -608,56 +608,6 @@ export class ContabilidadeSeedService {
             ordem: 3,
             nivel: 1,
             tipo: 'resultado',
-          },
-        ],
-      },
-      {
-        codigo: 'CAPITAL_PROPRIO',
-        designacao: 'Alterações no capital próprio',
-        tipo: 'alteracoesCapitalProprio',
-        linhas: [
-          {
-            codigo: 'CAPITAL_SOCIAL',
-            designacao: 'Capital social e acções próprias',
-            ordem: 1,
-            nivel: 2,
-            tipo: 'capitalProprio',
-            operacao: 'creditoMenosDebito',
-            contas: comPrefixo(5, ['51', '52']),
-          },
-          {
-            codigo: 'RESERVAS',
-            designacao: 'Reservas',
-            ordem: 2,
-            nivel: 2,
-            tipo: 'capitalProprio',
-            operacao: 'creditoMenosDebito',
-            contas: comPrefixo(5, ['53']),
-          },
-          {
-            codigo: 'RESULTADOS_TRANSITADOS',
-            designacao: 'Resultados transitados',
-            ordem: 3,
-            nivel: 2,
-            tipo: 'capitalProprio',
-            operacao: 'creditoMenosDebito',
-            contas: comPrefixo(5, ['54']),
-          },
-          {
-            codigo: 'RESULTADO_EXERCICIO',
-            designacao: 'Resultado líquido do exercício',
-            ordem: 4,
-            nivel: 2,
-            tipo: 'capitalProprio',
-            operacao: 'creditoMenosDebito',
-            contas: comPrefixo(8, ['88']),
-          },
-          {
-            codigo: 'TOTAL_CAPITAL_PROPRIO',
-            designacao: 'Total do capital próprio',
-            ordem: 5,
-            nivel: 1,
-            tipo: 'total',
           },
         ],
       },

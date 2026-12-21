@@ -177,56 +177,25 @@ describe('DemonstracoesService', () => {
       expect(resultado.avisos).toEqual([]);
     });
 
-    it('devolve valorInicial, valorPeriodo e valorFinal para alterações no capital próprio', async () => {
+    it('usa apenas saldos até dataFim para o balanço acumulado', async () => {
       prismaMock.estruturaRelatorio.findUnique.mockResolvedValue(
-        estrutura(
-          [
-            linha({
-              id: 'l-ini', codigo: 'CI', designacao: 'Capital inicial', parentId: null,
-              ordem: 1, nivel: 1, tipo: 'capitalProprio', operacao: 'saldo', sinal: -1,
-              contas: [associacao('c-ini', 1, '51', 'l-ini')],
-            }),
-            linha({
-              id: 'l-luc', codigo: 'LP', designacao: 'Lucro do período', parentId: null,
-              ordem: 2, nivel: 1, tipo: 'resultado', operacao: 'creditoMenosDebito', sinal: 1,
-              contas: [associacao('c-luc', 1, '81', 'l-luc')],
-            }),
-          ],
-          { tipo: 'alteracoesCapitalProprio', codigo: 'ACP', designacao: 'Alterações no capital próprio' }
-        )
+        estrutura([
+          linha({
+            id: 'l-cap', codigo: 'CP', designacao: 'Capital Próprio', parentId: null,
+            ordem: 1, nivel: 1, tipo: 'capitalProprio', operacao: 'saldo', sinal: -1,
+            contas: [associacao('c-cap', 1, '51', 'l-cap')],
+          }),
+        ])
       );
-      // 1º: saldos do período; 2º: saldos de abertura (antes do período); 3º: contas com movimento.
-      prismaMock.linhaLancamentoContabil.groupBy
-        .mockResolvedValueOnce([saldo('c-ini', 0, 100), saldo('c-luc', 100, 500)])
-        .mockResolvedValueOnce([saldo('c-ini', 0, 1000)])
-        .mockResolvedValueOnce([]);
+      prismaMock.linhaLancamentoContabil.groupBy.mockResolvedValueOnce([saldo('c-cap', 100, 900)]);
 
       const resultado = await service.gerar('estrutura-1', '2026-01-01', '2026-12-31');
 
-      expect(resultado.linhas[0]).toMatchObject({
-        codigo: 'CI',
-        valorInicial: '1000.0000',
-        valorPeriodo: '100.0000',
-        valorFinal: '1100.0000',
-      });
-      expect(resultado.linhas[1]).toMatchObject({
-        codigo: 'LP',
-        valorInicial: '0.0000',
-        valorPeriodo: '400.0000',
-        valorFinal: '400.0000',
-      });
-      expect(resultado.totais.CI).toBe('1100.0000');
-      expect(resultado.totais.LP).toBe('400.0000');
-
-      const chamadas = prismaMock.linhaLancamentoContabil.groupBy.mock.calls;
-      expect(chamadas[0][0].where.lancamento.dataContabilistica).toEqual({
-        gte: new Date('2026-01-01'),
-        lte: new Date('2026-12-31'),
-      });
-      expect(chamadas[1][0].where.lancamento.dataContabilistica).toEqual({
-        lt: new Date('2026-01-01'),
-      });
-      expect(chamadas[0][0].where.lancamento.estado).toBe('validado');
+      expect(prismaMock.linhaLancamentoContabil.groupBy).toHaveBeenCalledTimes(2);
+      expect(prismaMock.linhaLancamentoContabil.groupBy.mock.calls[0][0].where.lancamento.dataContabilistica)
+        .toEqual({ lte: expect.any(Date) });
+      expect(resultado.totais.CAPITAL_PROPRIO).toBe('800.0000');
+      expect(resultado.linhas[0]).not.toHaveProperty('valorInicial');
     });
 
     it('rejeita datas inválidas', async () => {

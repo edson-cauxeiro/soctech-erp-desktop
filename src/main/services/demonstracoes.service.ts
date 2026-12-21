@@ -60,9 +60,6 @@ export interface LinhaDemonstracaoDto {
   tipo: TipoLinhaRelatorio;
   sinal: number;
   valor: string;
-  valorInicial?: string;
-  valorPeriodo?: string;
-  valorFinal?: string;
   filhos: LinhaDemonstracaoDto[];
 }
 
@@ -392,10 +389,6 @@ export class DemonstracoesService {
 
     const acumulado = estrutura.tipo === 'balanco';
     const saldosPeriodo = await this.carregarSaldos(estrutura.empresaId, contaIds, inicio, fim, acumulado);
-    const saldosAbertura =
-      estrutura.tipo === 'alteracoesCapitalProprio'
-        ? await this.carregarSaldos(estrutura.empresaId, contaIds, inicio, fim, false, true)
-        : null;
 
     const avisos: string[] = [];
     if (contaIds.length === 0) {
@@ -418,8 +411,6 @@ export class DemonstracoesService {
       if (!linha) throw new ValidationError('Linha da estrutura não encontrada.');
 
       let valor = zero();
-      let valorInicial: Prisma.Decimal | undefined;
-      let valorPeriodo: Prisma.Decimal | undefined;
 
       if (linha.contas.length > 0) {
         for (const associacao of linha.contas) {
@@ -427,16 +418,6 @@ export class DemonstracoesService {
           valor = valor.plus(
             operacao(saldo, linha.operacao).times(associacao.sinal).times(linha.sinal)
           );
-          if (saldosAbertura) {
-            const saldoAbertura = somarMapa(saldosAbertura, associacao.contaId);
-            const inicial = operacao(saldoAbertura, linha.operacao)
-              .times(associacao.sinal)
-              .times(linha.sinal);
-            valorInicial = (valorInicial ?? zero()).plus(inicial);
-            valorPeriodo = (valorPeriodo ?? zero()).plus(
-              operacao(saldo, linha.operacao).times(associacao.sinal).times(linha.sinal)
-            );
-          }
         }
       } else {
         const filhas = estrutura.linhas
@@ -444,11 +425,7 @@ export class DemonstracoesService {
           .sort((a, b) => a.ordem - b.ordem || a.codigo.localeCompare(b.codigo));
         for (const filha of filhas) {
           const calculada = calcular(filha.id);
-          valor = valor.plus(calculada.valorFinal ?? calculada.valor);
-          if (saldosAbertura) {
-            valorInicial = (valorInicial ?? zero()).plus(calculada.valorInicial ?? zero());
-            valorPeriodo = (valorPeriodo ?? zero()).plus(calculada.valorPeriodo ?? zero());
-          }
+          valor = valor.plus(calculada.valor);
         }
         valor = valor.times(linha.sinal);
       }
@@ -467,14 +444,6 @@ export class DemonstracoesService {
           .map((filha) => calcular(filha.id)),
       };
 
-      if (saldosAbertura) {
-        const inicial = valorInicial ?? zero();
-        const periodo = valorPeriodo ?? zero();
-        resultado.valorInicial = dinheiro(inicial);
-        resultado.valorPeriodo = dinheiro(periodo);
-        resultado.valorFinal = dinheiro(inicial.plus(periodo));
-      }
-
       emCalculo.delete(linhaId);
       calculadas.set(linhaId, resultado);
       return resultado;
@@ -487,7 +456,7 @@ export class DemonstracoesService {
 
     const totais: Record<string, string> = {};
     for (const linha of linhas) {
-      totais[linha.codigo] = linha.valorFinal ?? linha.valor;
+      totais[linha.codigo] = linha.valor;
     }
 
     if (estrutura.tipo === 'balanco') {
@@ -548,17 +517,14 @@ export class DemonstracoesService {
     contaIds: string[],
     dataInicio: Date,
     dataFim: Date,
-    acumulado: boolean,
-    antesDoPeriodo = false
+    acumulado: boolean
   ): Promise<MapaSaldos> {
     const mapa: MapaSaldos = new Map();
     if (contaIds.length === 0) return mapa;
 
-    const dataWhere = antesDoPeriodo
-      ? { lt: dataInicio }
-      : acumulado
-        ? { lte: dataFim }
-        : { gte: dataInicio, lte: dataFim };
+    const dataWhere = acumulado
+      ? { lte: dataFim }
+      : { gte: dataInicio, lte: dataFim };
 
     const agregados = await this.prisma.linhaLancamentoContabil.groupBy({
       by: ['contaId'],

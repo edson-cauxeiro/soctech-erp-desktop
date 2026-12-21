@@ -207,7 +207,7 @@ describe('ContabilidadeSeedService', () => {
       vi.spyOn(service, 'semearPlanoContas').mockResolvedValue({ criadas: 3, total: 160 });
       vi.spyOn(service, 'semearDiariosPadrao').mockResolvedValue({ criados: 2, total: 8 });
       vi.spyOn(service, 'semearMapeamentosPadrao').mockResolvedValue({ criados: 1, total: MAPEAMENTOS_PADRAO.length });
-      vi.spyOn(service, 'semearEstruturasPadrao').mockResolvedValue({ criadas: 4, total: 4 });
+      vi.spyOn(service, 'semearEstruturasPadrao').mockResolvedValue({ criadas: 3, total: 3 });
 
       const res = await service.semearTudo('emp-1');
 
@@ -218,13 +218,18 @@ describe('ContabilidadeSeedService', () => {
         diariosTotal: 8,
         mapeamentosCriados: 1,
         mapeamentosTotal: MAPEAMENTOS_PADRAO.length,
-        estruturasCriadas: 4,
-        estruturasTotal: 4,
+        estruturasCriadas: 3,
+        estruturasTotal: 3,
       });
       expect(service.semearPlanoContas).toHaveBeenCalledWith('emp-1');
       expect(service.semearDiariosPadrao).toHaveBeenCalledWith('emp-1');
       expect(service.semearMapeamentosPadrao).toHaveBeenCalledWith('emp-1');
       expect(service.semearEstruturasPadrao).toHaveBeenCalledWith('emp-1');
+    });
+
+    it('devolve total 3 e não cria estruturas quando já existem', async () => {
+      mockPrisma.estruturaRelatorio = { count: vi.fn().mockResolvedValue(2) };
+      await expect(service.semearEstruturasPadrao('emp-1')).resolves.toEqual({ criadas: 0, total: 3 });
     });
   });
 });
