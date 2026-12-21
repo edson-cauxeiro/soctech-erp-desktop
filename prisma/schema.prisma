@@ -3263,7 +3263,6 @@ enum TipoEstruturaRelatorio {
   balanco
   demonstracaoResultados
   fluxosCaixa
-  alteracoesCapitalProprio
 }
 
 enum TipoLinhaRelatorio {
