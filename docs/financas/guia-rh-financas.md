@@ -366,7 +366,7 @@ PAYROLL_EXPENSE, PAYROLL_PAYABLE, SOCIAL_SECURITY_PAYABLE, WITHHOLDING_PAYABLE
 
 ### 2.11 Demonstrações Financeiras
 
-**Objetivo:** Gerar Balanço, Demonstração de Resultados, Fluxos de Caixa e Alterações no Capital Próprio a partir de **estruturas configuráveis** (sem contas hardcoded).
+**Objetivo:** Gerar Balanço, Demonstração de Resultados e Fluxos de Caixa a partir de **estruturas configuráveis** (sem contas hardcoded).
 
 **Estruturas padrão (seed):**
 | Código | Tipo | Descrição |
@@ -374,16 +374,15 @@ PAYROLL_EXPENSE, PAYROLL_PAYABLE, SOCIAL_SECURITY_PAYABLE, WITHHOLDING_PAYABLE
 | `BALANCO` | `balanco` | Activo (classes 1–4), Passivo (classe 3 passivo), Capital Próprio (classe 5) |
 | `DR` | `demonstracaoResultados` | Proveitos/Custos operacionais/financeiros/não correntes, Imposto, Resultado líquido |
 | `FLUXOS_CAIXA` | `fluxosCaixa` | Entradas/Saídas classe 4 (caixa/bancos), Fluxo líquido |
-| `CAPITAL_PROPRIO` | `alteracoesCapitalProprio` | Capital, Reservas, Resultados transitados, Resultado exercício |
 
 **Como usar:**
 1. Aba **Demonstrações financeiras**
-2. **Lista** → mostra 4 cards (ícone, designação, tipo, nº linhas). Botões: **Visualizar**, **Editar**, **Remover**
+2. **Lista** → mostra 3 cards (ícone, designação, tipo, nº linhas). Botões: **Visualizar**, **Editar**, **Remover**
 3. **Nova estrutura** / **Editar** → Editor com:
    - Cabeçalho: Código, Designação, Tipo, Activa
    - Linhas: Código, Designação, Pai (hierarquia), Ordem, Nível, Tipo (`activo`/`passivo`/`capitalProprio`/`proveito`/`custo`/`resultado`/`subtotal`/`total`/`fluxo`/`memo`), Operação (`saldo`/`debito`/`credito`/`creditoMenosDebito`), Sinal (+1/-1), Contas associadas
 4. **Visualizar** → selecione Exercício/Período ou datas → **Gerar**
-   - Tabela hierárquica com indentação, valores (inicial/período/final para Capital Próprio)
+   - Tabela hierárquica com indentação e valores do período
    - Totais: Balanço mostra Activo vs Passivo+Capital (aviso se desequilibrado)
    - Avisos: contas com movimento não mapeadas na estrutura
 
@@ -800,7 +799,7 @@ src/main/services/contabilidade-seed.service.ts
   ├─ DIARIOS_PADRAO (8 diários)
   ├─ MAPEAMENTOS_PADRAO (23 chaves)
   ├─ MAPEAMENTOS_LEGADOS (renomeação PT→EN)
-  └─ semearEstruturasPadrao() (4 demonstrações)
+  └─ semearEstruturasPadrao() (3 demonstrações)
 ```
 
 ### C. Atalhos de Teclado (UI)

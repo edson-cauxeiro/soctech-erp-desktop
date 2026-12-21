@@ -1,7 +1,7 @@
 /**
  * @file demonstracoes.service.ts
- * @description Demonstrações financeiras configuráveis (Balanço, DR, Fluxos
- * de Caixa e Alterações no Capital Próprio).
+ * @description Demonstrações financeiras configuráveis (Balanço, DR e Fluxos
+ * de Caixa).
  *
  * Nenhuma conta está escrita neste ficheiro. Cada demonstração é uma
  * `EstruturaRelatorio` com linhas e contas associadas; o serviço limita-se a
