@@ -14,20 +14,18 @@
  * obrigava a corrigir o mesmo bug em dois sítios — o que já aconteceu.
  */
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
   CheckCircle,
-  Landmark,
   Loader2,
   Pencil,
   Plus,
   Power,
   RefreshCw,
   Search,
-  Wallet,
 } from "lucide-react";
 import { ContaBancariaComSaldoDto, ContaContabilDisponivelDto } from "../../@types/electron";
 import { tesourariaApi } from "../../api/tesouraria.api";
@@ -89,16 +87,6 @@ export function ContasBancariasManager() {
     const timer = setTimeout(fetchContas, 250);
     return () => clearTimeout(timer);
   }, [fetchContas]);
-
-  const totais = useMemo(() => {
-    const bancos = contas.filter((c) => c.tipo === "banco");
-    const caixas = contas.filter((c) => c.tipo === "caixa");
-    return {
-      bancos: bancos.reduce((s, c) => s + c.saldo, 0),
-      caixas: caixas.reduce((s, c) => s + c.saldo, 0),
-      total: contas.reduce((s, c) => s + c.saldo, 0),
-    };
-  }, [contas]);
 
   const handleActivar = async (conta: ContaBancariaComSaldoDto) => {
     const res = conta.ativo
@@ -174,14 +162,6 @@ export function ContasBancariasManager() {
           </button>
         </div>
       </div>
-
-      {contas.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <ResumoSaldo rotulo="Bancos" valor={totais.bancos} icon={<Landmark className="w-4 h-4" />} />
-          <ResumoSaldo rotulo="Caixas" valor={totais.caixas} icon={<Wallet className="w-4 h-4" />} />
-          <ResumoSaldo rotulo="Tesouraria total" valor={totais.total} destaque />
-        </div>
-      )}
 
       <div className="bg-card border border-border rounded-md shadow-[var(--shadow-card)] overflow-x-auto">
         <table className="w-full text-sm">
@@ -287,39 +267,7 @@ export function ContasBancariasManager() {
   );
 }
 
-function ResumoSaldo({
-  rotulo,
-  valor,
-  icon,
-  destaque,
-}: {
-  rotulo: string;
-  valor: number;
-  icon?: ReactNode;
-  destaque?: boolean;
-}) {
-  return (
-    <div
-      className={[
-        "rounded-md border p-4",
-        destaque ? "bg-primary/5 border-primary/25" : "bg-card border-border shadow-[var(--shadow-card)]",
-      ].join(" ")}
-    >
-      <div className="flex items-center justify-between">
-        <span className="text-xs uppercase tracking-wider text-muted-foreground font-medium">{rotulo}</span>
-        {icon && <span className="text-primary opacity-70">{icon}</span>}
-      </div>
-      <div
-        className={[
-          "mt-2 text-2xl font-semibold tracking-tight tabular-nums",
-          valor < 0 ? "text-destructive" : "",
-        ].join(" ")}
-      >
-        {formatCurrency(valor, "AOA")}
-      </div>
-    </div>
-  );
-}
+
 
 // ============================================================================
 // Formulário de conta
