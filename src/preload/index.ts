@@ -199,6 +199,11 @@ export const api = {
     listarMovimentosSessao: (id: string) => ipcRenderer.invoke('tesouraria:sessoes:movimentos', id),
     abrirSessao: (data: unknown) => ipcRenderer.invoke('tesouraria:sessoes:abrir', data),
     fecharSessao: (id: string, data: unknown) => ipcRenderer.invoke('tesouraria:sessoes:fechar', id, data),
+    // Extratos de caixas e bancos
+    analisarExtrato: (data: unknown) => ipcRenderer.invoke('tesouraria:extratos:analisar', data),
+    importarExtrato: (data: unknown) => ipcRenderer.invoke('tesouraria:extratos:importar', data),
+    listarImportacoesExtrato: (filters?: unknown) =>
+      ipcRenderer.invoke('tesouraria:extratos:listar', filters),
   },
   contabilidade: {
     contas: {

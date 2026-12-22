@@ -14,6 +14,7 @@ import {
 } from '../services/contas-bancarias.service';
 import { tesourariaService, TesourariaService } from '../services/tesouraria.service';
 import { sessoesCaixaService, SessoesCaixaService } from '../services/sessoes-caixa.service';
+import { extratosService, ExtratosService } from '../services/extratos.service';
 import { authService, AuthService } from '../services/auth.service';
 import { IpcResponse, ok, err } from '../utils/ipc-response';
 import { AppError } from '../utils/errors';
@@ -23,18 +24,21 @@ export class TesourariaController {
   private contas: ContasBancariasService;
   private tesouraria: TesourariaService;
   private sessoes: SessoesCaixaService;
+  private extratos: ExtratosService;
   private auth: AuthService;
 
   constructor(
     contasSvc: ContasBancariasService = contasBancariasService,
     tesourariaSvc: TesourariaService = tesourariaService,
     sessoesSvc: SessoesCaixaService = sessoesCaixaService,
-    auth: AuthService = authService
+    auth: AuthService = authService,
+    extratosSvc: ExtratosService = extratosService
   ) {
     this.contas = contasSvc;
     this.tesouraria = tesourariaSvc;
     this.sessoes = sessoesSvc;
     this.auth = auth;
+    this.extratos = extratosSvc;
   }
 
   // ===========================================================================
@@ -178,6 +182,24 @@ export class TesourariaController {
 
   async fecharSessao(id: string, payload: unknown): Promise<IpcResponse<unknown>> {
     return this.com('write', 'fechar sessão de caixa', () => this.sessoes.fechar(id, payload));
+  }
+
+  // ===========================================================================
+  // Extratos de caixas e bancos (update-v5)
+  // ===========================================================================
+
+  async analisarExtrato(payload: unknown): Promise<IpcResponse<unknown>> {
+    return this.com('read', 'analisar extrato', () => this.extratos.analisar(payload));
+  }
+
+  async importarExtrato(payload: unknown): Promise<IpcResponse<unknown>> {
+    return this.com('write', 'importar extrato', () =>
+      this.extratos.importar(payload, this.auth.getCurrentSession()?.id)
+    );
+  }
+
+  async listarImportacoesExtrato(filters?: unknown): Promise<IpcResponse<unknown>> {
+    return this.com('read', 'listar extratos importados', () => this.extratos.listarImportacoes(filters));
   }
 
   // ===========================================================================

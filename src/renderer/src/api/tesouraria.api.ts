@@ -4,7 +4,7 @@
  * lançamentos e sessões de caixa.
  */
 
-import {
+import type {
   ContaBancariaDto,
   ContaBancariaComSaldoDto,
   ContaBancariaCriarInput,
@@ -23,6 +23,11 @@ import {
   ValidacaoMeioPagamentoDto,
   TipoContaBancaria,
   EstadoSessaoCaixa,
+  AnalisarExtratoInput,
+  ImportarExtratoInput,
+  ResultadoAnaliseExtratoDto,
+  ResultadoImportacaoExtratoDto,
+  ExtratoImportadoDto,
   IpcResponse,
   PaginatedResult,
 } from '../@types/electron';
@@ -276,6 +281,34 @@ export const tesourariaApi = {
   async fecharSessao(id: string, data: FecharSessaoCaixaInput): Promise<IpcResponse<SessaoCaixaDto>> {
     if (typeof window !== 'undefined' && typeof window.api?.tesouraria?.fecharSessao === 'function') {
       return window.api.tesouraria.fecharSessao(id, data);
+    }
+    return semApi();
+  },
+
+  // =========================================================================
+  // Extratos de caixas e bancos
+  // =========================================================================
+
+  async analisarExtrato(data: AnalisarExtratoInput): Promise<IpcResponse<ResultadoAnaliseExtratoDto>> {
+    if (typeof window !== 'undefined' && typeof window.api?.tesouraria?.analisarExtrato === 'function') {
+      return window.api.tesouraria.analisarExtrato(data);
+    }
+    return semApi();
+  },
+
+  async importarExtrato(data: ImportarExtratoInput): Promise<IpcResponse<ResultadoImportacaoExtratoDto>> {
+    if (typeof window !== 'undefined' && typeof window.api?.tesouraria?.importarExtrato === 'function') {
+      return window.api.tesouraria.importarExtrato(data);
+    }
+    return semApi();
+  },
+
+  async listarImportacoesExtrato(filters: {
+    empresaId: string;
+    contaBancariaId?: string;
+  }): Promise<IpcResponse<ExtratoImportadoDto[]>> {
+    if (typeof window !== 'undefined' && typeof window.api?.tesouraria?.listarImportacoesExtrato === 'function') {
+      return window.api.tesouraria.listarImportacoesExtrato(filters);
     }
     return semApi();
   },

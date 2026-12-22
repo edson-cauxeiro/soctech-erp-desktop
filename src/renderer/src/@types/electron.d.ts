@@ -1708,6 +1708,61 @@ export interface ConciliacaoLoteInput {
   conciliado?: boolean;
 }
 
+export interface LinhaExtratoDto {
+  data: string;
+  descricao: string;
+  tipo: 'entrada' | 'saida';
+  valor: number;
+  saldo?: number;
+  referencia?: string;
+}
+
+export interface ResultadoAnaliseExtratoDto {
+  nomeArquivo: string;
+  formato: 'xlsx' | 'pdf';
+  contaBancariaId: string;
+  linhas: LinhaExtratoDto[];
+  ignoradas: number;
+  totais: { entradas: number; saidas: number; quantidade: number };
+}
+
+export interface AnalisarExtratoInput {
+  empresaId: string;
+  contaBancariaId: string;
+  nomeArquivo: string;
+  conteudoBase64: string;
+}
+
+export interface ImportarExtratoInput {
+  empresaId: string;
+  contaBancariaId: string;
+  nomeArquivo: string;
+  formato: 'xlsx' | 'pdf';
+  linhas: LinhaExtratoDto[];
+}
+
+export interface ResultadoImportacaoExtratoDto {
+  importacaoId: string;
+  totalLinhas: number;
+  importados: number;
+  duplicados: number;
+}
+
+export interface ExtratoImportadoDto {
+  id: string;
+  empresaId: string;
+  contaBancariaId: string;
+  contaCodigo: string;
+  contaDesignacao: string;
+  nomeArquivo: string;
+  formato: string;
+  totalLinhas: number;
+  importados: number;
+  duplicados: number;
+  utilizadorNome?: string | null;
+  criadoEm: string;
+}
+
 export interface AbrirSessaoCaixaInput {
   empresaId: string;
   contaCaixaId: string;
@@ -4589,6 +4644,13 @@ export interface ErpApi {
     listarMovimentosSessao: (id: string) => Promise<IpcResponse<MovimentoTesourariaDto[]>>;
     abrirSessao: (data: AbrirSessaoCaixaInput) => Promise<IpcResponse<SessaoCaixaDto>>;
     fecharSessao: (id: string, data: FecharSessaoCaixaInput) => Promise<IpcResponse<SessaoCaixaDto>>;
+    // Extratos de caixas e bancos
+    analisarExtrato: (data: AnalisarExtratoInput) => Promise<IpcResponse<ResultadoAnaliseExtratoDto>>;
+    importarExtrato: (data: ImportarExtratoInput) => Promise<IpcResponse<ResultadoImportacaoExtratoDto>>;
+    listarImportacoesExtrato: (filters?: {
+      empresaId: string;
+      contaBancariaId?: string;
+    }) => Promise<IpcResponse<ExtratoImportadoDto[]>>;
   };
   contabilidade: {
     contas: {

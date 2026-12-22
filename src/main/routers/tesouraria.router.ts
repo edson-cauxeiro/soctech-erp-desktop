@@ -122,4 +122,17 @@ export function registerTesourariaRouter(): void {
   handle('tesouraria:sessoes:fechar', async (_, id: string, data) => {
     return tesourariaController.fecharSessao(id, data);
   });
+
+  // Extratos de caixas e bancos
+  handle('tesouraria:extratos:analisar', async (_, data) => {
+    return tesourariaController.analisarExtrato(data);
+  });
+
+  handle('tesouraria:extratos:importar', async (_, data) => {
+    return tesourariaController.importarExtrato(data);
+  });
+
+  handle('tesouraria:extratos:listar', async (_, filters) => {
+    return tesourariaController.listarImportacoesExtrato(filters);
+  });
 }
