@@ -99,6 +99,7 @@ model EmpresaConfig {
   contasBancarias         ContaBancaria[]
   sessoesCaixa            SessaoCaixa[]
   movimentosTesouraria    MovimentoTesouraria[]
+  extratosImportados      ExtratoImportado[]
   contasContabeis         ContaContabil[]
   diariosContabeis        DiarioContabil[]
   mapeamentosConta        MapeamentoConta[]
@@ -307,6 +308,7 @@ model Utilizador {
   empresaConfig               EmpresaConfig            @relation(fields: [empresaConfigId], references: [id], onDelete: Cascade)
   armazemPadrao               Armazem?                 @relation("UtilizadorArmazemPadrao", fields: [armazemDefaultId], references: [id])
   movimentosTesouraria        MovimentoTesouraria[]
+  extratosImportados          ExtratoImportado[]
   sessoesAbertura             SessaoCaixa[]            @relation("SessaoAbertura")
   sessoesFecho                SessaoCaixa[]            @relation("SessaoFecho")
   exerciciosFechados          ExercicioFiscal[]        @relation("ExercicioFechadoPor")
@@ -1356,6 +1358,7 @@ model ContaBancaria {
   movimentosOrigem  MovimentoTesouraria[] @relation("ContaOrigem")
   movimentosDestino MovimentoTesouraria[] @relation("ContaDestino")
   sessoes           SessaoCaixa[]
+  extratosImportados ExtratoImportado[]
   recibos           ReciboVenda[]         @relation("ReciboContaCredito")
   faturas           FaturaVenda[]         @relation("FaturaContaCredito")
 
@@ -1428,6 +1431,30 @@ model MovimentoTesouraria {
   @@index([conciliado])
   @@index([sessaoCaixaId])
   @@map("movimentos_tesouraria")
+}
+
+/// Registo de um upload de extrato (Excel ou PDF) na página Caixas e Bancos.
+/// Guarda o resultado da importação para auditoria: que ficheiro, para que
+/// conta, quantos movimentos foram criados e quantos eram duplicados.
+model ExtratoImportado {
+  id              String       @id @default(cuid())
+  empresaId       String       @map("empresa_id")
+  contaBancariaId String       @map("conta_bancaria_id")
+  nomeArquivo     String       @map("nome_arquivo")
+  formato         String
+  totalLinhas     Int          @map("total_linhas")
+  importados      Int
+  duplicados      Int          @default(0)
+  utilizadorId    String?      @map("utilizador_id")
+  criadoEm        DateTime     @default(now()) @map("criado_em")
+
+  empresa       EmpresaConfig  @relation(fields: [empresaId], references: [id])
+  contaBancaria ContaBancaria  @relation(fields: [contaBancariaId], references: [id])
+  utilizador    Utilizador?    @relation(fields: [utilizadorId], references: [id])
+
+  @@index([empresaId, criadoEm])
+  @@index([contaBancariaId, criadoEm])
+  @@map("extratos_importados")
 }
 
 // =============================================================================
