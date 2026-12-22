@@ -2,7 +2,7 @@
  * @file DemonstracoesManager.tsx
  * @description Ecrã de demonstrações financeiras configuráveis.
  *
- * O utilizador escolhe a estrutura (Balanço, DR, Fluxos, Capital Próprio),
+ * O utilizador escolhe a estrutura (Balanço, DR, Fluxos),
  * o exercício/período e gera a demonstração. As linhas são agregadas
  * automaticamente a partir das contas mapeadas na estrutura.
  */

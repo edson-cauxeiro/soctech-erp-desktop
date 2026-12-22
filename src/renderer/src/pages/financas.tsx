@@ -10,11 +10,13 @@ import {
   Receipt,
   Scale,
   Settings2,
+  Wallet,
   Zap,
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ErpShell } from "../components/erp/ErpShell";
 import { ContasBancariasManager } from "../components/erp/ContasBancariasManager";
+import { CaixasEBancosManager } from "../components/erp/CaixasEBancosManager";
 import { PlanoContasManager } from "../components/erp/PlanoContasManager";
 import { DiarioContabilManager } from "../components/erp/DiarioContabilManager";
 import { PeriodoContabilManager } from "../components/erp/PeriodoContabilManager";
@@ -60,7 +62,8 @@ type Tab =
   | "iva"
   | "resultados"
   | "demonstracoes"
-  | "relatorios";
+  | "relatorios"
+  | "caixas-bancos";
 
 const ROTULO: Record<Tab, string> = {
   conta: "Contas",
@@ -76,6 +79,7 @@ const ROTULO: Record<Tab, string> = {
   resultados: "Resultados e fecho anual",
   demonstracoes: "Demonstrações financeiras",
   relatorios: "Balancetes",
+  "caixas-bancos": "Caixas e Bancos",
 };
 
 const ABAS_CONTABILIDADE: Tab[] = [
@@ -91,6 +95,7 @@ const ABAS_CONTABILIDADE: Tab[] = [
   "resultados",
   "demonstracoes",
   "relatorios",
+  "caixas-bancos",
 ];
 
 export default function FinancasPage() {
@@ -180,6 +185,12 @@ export default function FinancasPage() {
               tabKey: "conta",
             },
             {
+              label: "Caixas e Bancos",
+              icon: <Wallet className="w-5 h-5" />,
+              onClick: () => setTab("caixas-bancos"),
+              tabKey: "caixas-bancos",
+            },
+            {
               label: "Balancetes",
               icon: <Calculator className="w-5 h-5" />,
               onClick: () => setTab("relatorios"),
@@ -190,6 +201,7 @@ export default function FinancasPage() {
       ]}
     >
       {tab === "conta" && <ContasBancariasManager />}
+      {tab === "caixas-bancos" && <CaixasEBancosManager />}
       {tab === "plano" && <PlanoContasManager />}
       {tab === "diarios" && <DiarioContabilManager />}
       {tab === "regras" && <RegraContabilizacaoManager />}
